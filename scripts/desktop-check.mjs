@@ -9,7 +9,7 @@ const data=path.join(temp,'data'),home=path.join(temp,'home');await fs.mkdir(hom
 const env={...process.env,DESKBURROW_TEST_DATA:data,DESKBURROW_TEST_HOME:home,CODEX_HOME:path.join(home,'.codex')};delete env.ELECTRON_RUN_AS_NODE;
 const app=await electron.launch({...(process.env.DESKBURROW_EXECUTABLE ? {executablePath:process.env.DESKBURROW_EXECUTABLE,args:[]} : {args:['.']}),env,timeout:30000});
 try{
- const page=await app.firstWindow();await page.getByRole('heading',{name:'Good work happens here.'}).waitFor();
+ const page=await app.firstWindow();await page.getByRole('button',{name:'The burrow',exact:true}).click();await page.getByRole('heading',{name:'Good work happens here.'}).waitFor();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const security=await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];const p=w.webContents.getLastWebPreferences();return {nodeIntegration:p.nodeIntegration,contextIsolation:p.contextIsolation,sandbox:p.sandbox};});
  assert.deepEqual(security,{nodeIntegration:false,contextIsolation:true,sandbox:true});

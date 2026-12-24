@@ -1,6 +1,6 @@
 # Security and privacy
 
-Deskburrow is a local observation tool, not a permission manager or complete audit system.
+Deskburrow combines a local observation tool with an explicit Codex control client. It is not a complete audit system.
 
 ## Boundaries
 
@@ -13,11 +13,22 @@ Deskburrow is a local observation tool, not a permission manager or complete aud
 - An unavailable collector causes the forwarder to exit successfully within its short deadline. It does not block work intentionally.
 - Project paths come from provider metadata. The app asks before opening a local directory. It never evaluates a path as shell code.
 
+## Workbench controls
+
+- Codex runs as a child process over private stdio, without a shell or an exposed control port. Executable selection uses a native file picker.
+- New controlled chats request workspace-write sandboxing and on-request approvals. Deskburrow never uses approval bypass flags for the provider.
+- Decisions are scoped by server request ID, thread and turn. Resolved/stale decisions cannot be submitted again. Disconnect invalidates pending decisions.
+- Permission acceptance returns only requested fields, for the current turn. Session-wide blanket acceptance and policy amendments are not exposed.
+- Commands, responses, diffs and tool output are rendered as text, never executable HTML. Raw reasoning events are dropped.
+- Oversized approval details cannot be accepted through a shortened preview. Unsupported requests are rejected or exposed with decline/cancel only.
+- Closing the window keeps the tray process running. Quitting during controlled work asks before interrupting the active turns.
+- The local test environment required an explicitly user-approved `--no-sandbox` Electron launch. This disables Chromium process isolation for that launch; it does not change the Codex workspace sandbox. Release builds do not add this flag automatically.
+
 ## Storage
 
-Event state is memory-only. Preferences, the forwarding script, and a mode-0600 endpoint credential live in Electron's user-data directory (OS filesystem semantics apply). Configuration backups live beside the provider settings. All these locations are local; diagnostic reports should exclude credentials and private paths.
+Displayed event and Workbench content is memory-only. Workbench also saves runtime selection and controlled-chat references (ID/title/folder) in a private `control.json`. The Codex runtime persists its own conversation history. Preferences, the forwarding script, and a mode-0600 endpoint credential live in Electron's user-data directory (OS filesystem semantics apply). Configuration backups live beside the provider settings. All these locations are local; diagnostic reports should exclude credentials and private paths.
 
-The application does not read existing transcripts or provider databases. It observes new events after configuration and trust. It has no telemetry or remote synchronization.
+The observation adapters do not read existing transcripts or databases. Workbench can resume explicitly selected Codex threads and load their recent history through the official API. It never scrapes provider databases. Deskburrow has no telemetry or remote synchronization; controlled prompts are sent to the provider through its runtime.
 
 ## Limitations
 

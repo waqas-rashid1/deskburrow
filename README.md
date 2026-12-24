@@ -2,15 +2,27 @@
   <img src="assets/icon.svg" width="88" alt="Deskburrow mascot" />
   <h1>Deskburrow</h1>
   <p><strong>A little home for your AI team.</strong></p>
-  <p>An original desktop workspace for observing Claude Code, Codex, and Cursor activity.</p>
+  <p>An original desktop workbench for operating Codex chats and observing Claude Code, Codex, and Cursor activity.</p>
   <p>Local first · Original illustrated office · Honest connection status</p>
 </div>
 
-> **0.1.0 preview:** This is a functioning desktop foundation, not a certified production release. Linux desktop and synthetic connector end-to-end checks are recorded in [validation](docs/validation.md). Real installed provider versions, macOS, and Windows still require qualification.
+> **0.2.0 preview:** This is a functioning desktop foundation, not a certified production release. Linux desktop and synthetic connector end-to-end checks are recorded in [validation](docs/validation.md). Real installed provider versions, macOS, and Windows still require qualification.
 
 ![Deskburrow office with simulated agents](docs/office-preview.png)
 
 *The screenshot shows clearly labelled demo data, not real provider sessions.*
+
+## Operate real Codex chats
+
+Open **Workbench → Connect Codex**, choose a project folder, and create a chat. Send tasks, inspect streamed work and file changes, answer questions, approve or decline actions, interrupt a turn, and send follow-up prompts in the same conversation. Multiple controlled chats can run independently.
+
+Reported subagents have their own instance cards and directed handoffs. Failures show an error face, output, a suggested next step, and a button to draft a diagnosis request. Workbench supports selected/typed answers and basic MCP forms; unsupported requests are never auto-approved.
+
+Resume an existing local thread by ID after stopping its use in other clients. This resumes stored context through Deskburrow's runtime; it does not attach to another desktop app's running process. See [Workbench setup and boundaries](docs/workbench.md).
+
+![Workbench with a test-only collaboration and failure scenario](docs/workbench-preview.png)
+
+*The Workbench screenshot uses a test protocol peer to demonstrate request routing and error presentation. It is not a real model-generated task.*
 
 ## What you can do in the desktop UI
 
@@ -23,11 +35,11 @@
 - Export a privacy-safe SVG activity card. It contains only counts, never paths, project names, or session IDs.
 - Explore an isolated demo without installing hooks or changing agent settings.
 
-Approvals, prompts, cancellation, and resumption stay with the source application. The UI explains this boundary. Codex may require a hook trust review in its own interface. Deskburrow never bypasses that review.
+Approvals, prompts, cancellation, and resumption are available for controlled Codex chats in Workbench. External hook observations remain read-only. Codex may require a hook trust review in its own interface. Deskburrow never bypasses that review.
 
 ## Run locally
 
-Requirements: **Node.js 22+**, npm, and a graphical desktop. Provider software is installed separately. Node is also needed by the lightweight hook forwarder after packaging.
+Requirements: **Node.js 22+**, npm, and a graphical desktop. Codex control also requires an installed, authenticated Codex app-server runtime (tested with CLI 0.180.0). Provider software is installed separately. Node is also needed by the lightweight hook forwarder after packaging.
 
 ```sh
 git clone https://github.com/waqas-rashid1/deskburrow.git
@@ -54,7 +66,7 @@ See [compatibility](docs/compatibility.md) for the exact boundaries and verifica
 
 Provider hooks launch a short-lived Node forwarder. It strips prompts, arguments, results, and other content before submitting allowlisted metadata to an authenticated loopback collector. A deterministic state engine updates the sandboxed Electron renderer through a narrow preload bridge.
 
-Activity is memory-only (up to 200 agent observations and 500 timeline entries). Preferences and the endpoint credential are stored in Electron's local user-data directory. Existing provider settings receive timestamped backups when changed. No analytics, account, remote font request, or model API call is used by Deskburrow.
+Hook activity is memory-only (up to 200 agent observations and 500 timeline entries). Workbench separately displays conversation content in memory and saves controlled-chat references; the Codex runtime owns its own conversation history. Preferences and the endpoint credential are stored in Electron's local user-data directory. Existing provider settings receive timestamped backups when changed. No analytics, account, remote font request, or model API call is used by Deskburrow.
 
 An agent becomes **Status unknown** after two minutes without new evidence. This does not mean it stopped. **Turn complete** does not prove its task succeeded. Parallel tools and subagents are tracked independently where identifiers are supplied.
 
@@ -65,11 +77,12 @@ npm test                 # reducers, configuration edits, collector, executable 
 npm run build            # TypeScript checks + production renderer
 npm run test:ui          # local Chrome; set CHROME_PATH if needed
 npm run test:desktop     # native Electron; isolated temporary provider settings
+npm run test:workbench   # native controls against an explicit test protocol peer
 npm run package:linux    # unsigned Linux AppImage, never auto-published
 npm run package:dir      # unpacked app for local testing
 ```
 
-The UI/native checks use synthetic events and temporary settings. They must not be described as certification of actual Claude, Codex, or Cursor installations. Packaging dependencies use explicit patched overrides; the lockfile is committed.
+The UI/native regression checks use synthetic events and temporary settings. A separate real Codex 0.180.0 conversation, follow-up, and resume check passed; see validation for its limits. They must not be described as certification of actual Claude, Codex, or Cursor installations. Packaging dependencies use explicit patched overrides; the lockfile is committed.
 
 ## Uninstall
 

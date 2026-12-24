@@ -11,6 +11,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/u
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1100},deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}`);
+ await page.getByRole('button',{name:'The burrow',exact:true}).click();
  await page.getByRole('button',{name:'Explore the demo',exact:true}).click();
  await page.getByText('web-studio',{exact:true}).waitFor();
  await fs.mkdir('test-results',{recursive:true});

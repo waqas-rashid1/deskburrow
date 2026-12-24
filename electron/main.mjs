@@ -7,11 +7,23 @@ import {randomUUID} from 'node:crypto';
 import {Observatory} from '../core/state.mjs';
 import {startCollector} from '../core/collector.mjs';
 import {Integrations} from '../core/integrations.mjs';
+import {ControlRoom} from '../core/control.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 if (process.env.DESKBURROW_TEST_DATA) app.setPath('userData',process.env.DESKBURROW_TEST_DATA);
 const dataDir = app.getPath('userData');
 const store = new Observatory();
+const control = new ControlRoom();
+let runtimePath=process.env.DESKBURROW_CODEX || 'codex';
+let controlledHistory=[];
+let controlWrites=Promise.resolve();
+function saveControlSettings(){
+ const value=JSON.stringify({runtimePath,history:controlledHistory.slice(-100)});
+ controlWrites=controlWrites.catch(()=>{}).then(()=>fs.writeFile(path.join(dataDir,'control.json'),value,{mode:0o600}));
+ return controlWrites;
+}
+async function rememberChat(id){const c=control.chats.get(id);controlledHistory=controlledHistory.filter(x=>x.id!==id);controlledHistory.push({id,title:c.title,cwd:c.cwd});await saveControlSettings();}
+function controlSnapshot(){return {...control.snapshot(),runtimePath,history:controlledHistory};}
 let win, tray, collector, integrations, quitting=false, timer;
 let prefs = {theme:'dark',accent:'mint',workspace:'My workspace',privateMode:false,reducedMotion:false,notifications:false,mutedProjects:[]};
 const pending = new Map();
@@ -54,6 +66,7 @@ else {
   app.on('second-instance',show);
   app.whenReady().then(async () => {
   await fs.mkdir(dataDir,{recursive:true,mode:0o700});
+  try {const settings=JSON.parse(await fs.readFile(path.join(dataDir,'control.json'),'utf8'));if(!process.env.DESKBURROW_CODEX&&typeof settings.runtimePath==='string')runtimePath=settings.runtimePath;if(Array.isArray(settings.history))controlledHistory=settings.history.slice(-100);}catch{}
   try {await savePrefs(JSON.parse(await fs.readFile(path.join(dataDir,'preferences.json'),'utf8')));} catch {}
   try {
     collector=await startCollector(store);
@@ -70,6 +83,32 @@ else {
   win.on('close',event=>{if(!quitting&&tray){event.preventDefault();win.hide();}});
   try {tray=new Tray(nativeImage.createFromPath(path.join(root,'assets/icon.png')).resize({width:22,height:22}));tray.setToolTip('Deskburrow');tray.setContextMenu(Menu.buildFromTemplate([{label:'Open Deskburrow',click:show},{type:'separator'},{label:'Quit Deskburrow',click:()=>{quitting=true;app.quit();}}]));tray.on('click',show);}catch{}
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Deskburrow',submenu:[{label:'Show window',click:show},{label:'Quit',accelerator:'CmdOrCtrl+Q',click:()=>{quitting=true;app.quit();}}]},{label:'Edit',submenu:[{role:'copy'},{role:'paste'},{role:'selectAll'}]},{label:'View',submenu:[{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  let lastRequests=new Set();
+  control.on('change',()=>{
+    if(win&&!win.isDestroyed())win.webContents.send('control-state',controlSnapshot());
+    const requests=control.snapshot().requests;
+    if(prefs.notifications&&requests.some(r=>!lastRequests.has(r.id)&&!prefs.mutedProjects.includes(control.chats.get(r.threadId)?.cwd)))notify('An agent needs your input','Open Workbench to review the request.');
+    lastRequests=new Set(requests.map(r=>r.id));
+  });
+  handle('control-snapshot',()=>controlSnapshot());
+  handle('control-connect',async()=>{await control.connect(runtimePath);return controlSnapshot();});
+  handle('control-runtime',async()=>{
+    if(control.connected||control.connecting)throw new Error('Restart Deskburrow before changing a connected runtime.');
+    const selected=await dialog.showOpenDialog(win,{title:'Choose the installed Codex executable',properties:['openFile']});
+    if(selected.canceled)return runtimePath;runtimePath=selected.filePaths[0];await saveControlSettings();return runtimePath;
+  });
+  handle('control-folder',async()=>{const selected=await dialog.showOpenDialog(win,{title:'Choose the project this chat may work in',properties:['openDirectory']});return selected.canceled?'':selected.filePaths[0];});
+  handle('control-start',async cwd=>{
+    if(typeof cwd!=='string'||!path.isAbsolute(cwd)||!(await fs.stat(cwd)).isDirectory())throw new Error('Choose an existing absolute project folder.');
+    const id=await control.start({cwd});await rememberChat(id);return id;
+  });
+  handle('control-resume',async id=>{
+    const result=await dialog.showMessageBox(win,{type:'question',title:'Resume Codex chat here?',message:'Stop using this chat in other clients before continuing.',detail:'Deskburrow will resume this local Codex thread with workspace-write sandboxing and on-request approvals. Do not run the same chat concurrently in another client.',buttons:['Resume here','Cancel'],defaultId:1,cancelId:1});
+    if(result.response!==0)return null;const loaded=await control.resume(id);await rememberChat(loaded);return loaded;
+  });
+  handle('control-prompt',async(id,prompt)=>{const result=await control.prompt(id,prompt);await rememberChat(id);return result;});
+  handle('control-interrupt',id=>control.interrupt(id));
+  handle('control-answer',(id,answer)=>control.answer(id,answer));
   handle('snapshot',()=>({...store.snapshot(),prefs}));
   handle('connections',async()=>({items:await integrations.statuses(),nodeReady:!!integrations.nodePath,collectorReady:!!collector,platform:process.platform}));
   handle('integration-preview',async(provider,remove)=>{
@@ -114,7 +153,15 @@ else {
   timer=setInterval(send,5000);timer.unref();
   await win.loadFile(path.join(root,'dist/index.html'));
   app.on('activate',show);
-  app.on('before-quit',()=>{quitting=true;clearInterval(timer);collector?.server.close();fs.unlink(path.join(dataDir,'endpoint.json')).catch(()=>{});});
+  let shutdownComplete=false,shutdownPending=false;
+  app.on('before-quit',event=>{
+    if(shutdownComplete)return;event.preventDefault();if(shutdownPending)return;shutdownPending=true;
+    void (async()=>{
+      const active=control.snapshot().chats.some(c=>c.controlled&&['starting','working','waiting'].includes(c.status));
+      if(active){const choice=await dialog.showMessageBox(win,{type:'question',title:'Quit while agents are working?',message:'Quitting interrupts chats controlled by Deskburrow.',buttons:['Keep working','Interrupt and quit'],defaultId:0,cancelId:0});if(choice.response!==1){quitting=false;shutdownPending=false;return;}}
+      await control.shutdown();quitting=true;clearInterval(timer);collector?.server.close();await fs.unlink(path.join(dataDir,'endpoint.json')).catch(()=>{});shutdownComplete=true;app.quit();
+    })().catch(()=>{shutdownPending=false;quitting=false;});
+  });
   app.on('window-all-closed',()=>{if(!tray)app.quit();});
   }).catch(error => { dialog.showErrorBox('Deskburrow could not start', error.message); app.exit(1); });
 }

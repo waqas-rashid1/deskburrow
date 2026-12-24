@@ -1,0 +1,23 @@
+import {_electron as electron} from '@playwright/test';
+import fs from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import assert from 'node:assert/strict';
+const temp=await fs.mkdtemp(path.join(os.tmpdir(),'deskburrow-workbench-'));
+const launcher=path.join(temp,'codex');const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";
+await fs.writeFile(launcher,`#!/bin/sh\nexec ${quote(process.execPath)} ${quote(path.resolve('tests/fixtures/codex-server.mjs'))}\n`,{mode:0o700});
+const env={...process.env,DESKBURROW_TEST_DATA:path.join(temp,'data'),DESKBURROW_TEST_HOME:temp,CODEX_HOME:path.join(temp,'.codex'),DESKBURROW_CODEX:launcher};delete env.ELECTRON_RUN_AS_NODE;
+const app=await electron.launch({...(process.env.DESKBURROW_EXECUTABLE?{executablePath:process.env.DESKBURROW_EXECUTABLE,args:[]}:{args:['.']}),env,timeout:30000});
+try{
+ const page=await app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.getByRole('button',{name:'Workbench',exact:true}).click();await page.getByRole('button',{name:'Connect Codex',exact:true}).click();await page.getByText('CODEX CONNECTED',{exact:true}).waitFor();
+ await page.getByRole('textbox',{name:'Project folder'}).fill(temp);await page.getByRole('button',{name:'Create chat',exact:true}).click();
+ await page.getByLabel('Your next prompt · same chat, retained context').fill('Inspect the project');await page.getByRole('button',{name:'Send prompt',exact:true}).click();
+ await page.getByRole('button',{name:'Approve once',exact:true}).click();
+ await page.getByRole('button',{name:'Focused Only the affected module'}).click();await page.getByRole('group',{name:'Note: Any additional instruction?'}).getByRole('textbox').fill('Check edge cases');await page.getByRole('button',{name:'Send answers'}).click();
+ await page.getByText('Checks failed because a dependency is missing. Review the output before retrying.').waitFor();assert.equal(await page.getByRole('img',{name:'Agent error',exact:true}).count(),2);
+ await page.getByRole('button',{name:'Draft a diagnosis request →',exact:true}).click();assert.ok((await page.getByLabel('Your next prompt · same chat, retained context').inputValue()).includes('Missing test dependency'));
+ await page.getByLabel('Your next prompt · same chat, retained context').fill('Follow up');await page.getByRole('button',{name:'Send prompt',exact:true}).click();await page.getByText('Follow-up received in chat-1').waitFor();
+ await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(200);await page.screenshot({path:'test-results/workbench.png',fullPage:true});
+ await page.getByText('Start or resume a chat',{exact:true}).click();await page.getByRole('button',{name:'Create chat',exact:true}).click();
+ const snapshot=await page.evaluate(()=>window.deskburrow.controlSnapshot());assert.equal(snapshot.chats.filter(c=>c.controlled).length,2);assert.equal(snapshot.requests.length,0);
+ await page.getByRole('button',{name:'Toggle private display'}).click();await page.getByText('Workbench hidden for privacy').waitFor();assert.equal(await page.getByRole('textbox',{name:'Your next prompt · same chat, retained context'}).count(),0);
+ assert.deepEqual(errors,[]);console.log('Workbench native checks passed: two chats, real stdio/IPC routing, approval, choice and typed input, handoff/child failure, tool error, same-thread follow-up, private display. Test protocol peer only.');
+}finally{await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});await fs.rm(temp,{recursive:true,force:true});}

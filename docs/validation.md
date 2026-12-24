@@ -1,3 +1,25 @@
+# Workbench validation — 0.2.0
+
+Date: December 25, 2026 (Asia/Karachi).
+
+- 27 automated tests passed, including independent controlled chats, same-thread follow-up, duplicate/stale decision rejection, typed input, permission-subset grants, MCP form validation, child instances/handoffs, reasoning exclusion and disconnect behavior.
+- TypeScript and production build passed. Dependency audit reported zero vulnerabilities.
+- Browser observation UI and native hook-install/forwarder/collector/UI regression checks passed.
+- Native Workbench UI checks passed through the actual Electron preload, main process and stdio transport with a test-only protocol peer: two independent chats, explicit command approval, selected and typed answers, child failure, tool output, diagnosis draft, follow-up routing, and private display.
+- The same Workbench check passed against the packaged Linux executable.
+- Linux x64 AppImage built. Temporary packaging was moved to `/tmp` because the project filesystem was nearly full. No unrelated user files were removed.
+- Real Codex CLI 0.180.0: initialize and account availability verified without printing credentials. A harmless real conversation in an isolated test directory completed, its follow-up retained context in the same thread, and a separate app-server process successfully resumed it and loaded four history items.
+
+The real conversation did not invoke tools or modify project files. Live multi-agent spawning and real approval/form variants remain to be qualified; those paths currently have native protocol-peer and unit coverage. Windows/macOS desktop behavior remains unqualified.
+
+The preceding GitHub run passed Ubuntu and Windows checks; macOS was cancelled because a hosted ARM runner could not be acquired. CI now uses the documented macOS 15 Intel image, independent matrix completion, current checkout/setup actions, and adds a Linux native Workbench check. See the current Actions run for its actual result.
+
+The local user-approved preview launch uses `--no-sandbox` due to the host's unavailable Chromium sandbox. This is not a production recommendation and does not disable the Codex workspace sandbox.
+
+See [Workbench instructions](workbench.md) for trial steps, privacy, request limits and provider boundaries.
+
+---
+
 # Preview validation
 
 Validation date: 2026-12-24. Version: 0.1.0.

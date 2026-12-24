@@ -1,3 +1,9 @@
+# 0.2.0 control support
+
+Codex Workbench now adds two-way control through app-server: create/resume, prompts, interruption, streamed work, reported subagents and handoffs, scoped approvals, and questions/forms. Live conversation/follow-up/resume verified with Codex CLI 0.180.0 on Linux. This does not attach to another client's live process. See [workbench.md](workbench.md) and [validation.md](validation.md).
+
+Claude/Cursor and externally running chats keep the observation-only scope below. Hook setup is independent of Workbench and is not required for controlled chats.
+
 # Compatibility and confidence
 
 Research baseline: December 24, 2026. “Documented” describes provider documentation; “tested” below describes Deskburrow's own synthetic tests. No provider build has yet been certified by a live user trial.

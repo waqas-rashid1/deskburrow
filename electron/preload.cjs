@@ -1,5 +1,15 @@
 const {contextBridge, ipcRenderer} = require('electron');
 contextBridge.exposeInMainWorld('deskburrow', {
+  controlSnapshot: () => ipcRenderer.invoke('control-snapshot'),
+  controlConnect: () => ipcRenderer.invoke('control-connect'),
+  controlRuntime: () => ipcRenderer.invoke('control-runtime'),
+  controlFolder: () => ipcRenderer.invoke('control-folder'),
+  controlStart: cwd => ipcRenderer.invoke('control-start',cwd),
+  controlResume: id => ipcRenderer.invoke('control-resume',id),
+  controlPrompt: (id,prompt) => ipcRenderer.invoke('control-prompt',id,prompt),
+  controlInterrupt: id => ipcRenderer.invoke('control-interrupt',id),
+  controlAnswer: (id,answer) => ipcRenderer.invoke('control-answer',id,answer),
+  onControl: callback => { const fn = (_,state)=>callback(state);ipcRenderer.on('control-state',fn);return ()=>ipcRenderer.removeListener('control-state',fn); },
   snapshot: () => ipcRenderer.invoke('snapshot'),
   connections: () => ipcRenderer.invoke('connections'),
   preview: (provider,remove) => ipcRenderer.invoke('integration-preview',provider,remove),

@@ -2,6 +2,8 @@
 
 **Product name:** Deskburrow
 **Research date:** December 24, 2026
+**0.2.0 implementation update:** Codex app-server Workbench now supports controlled chats, prompts, requests, interruption, provider-owned history resumption, and reported subagent handoffs. Claude/Cursor control and attaching to existing desktop processes remain future work. See workbench.md for exact scope.
+
 **Document status:** Product roadmap; an initial desktop preview is implemented. See README and compatibility.md for actual shipped scope.
 **Approach:** Original branded desktop product inspired by the agent-office concept; not a fork of Agent Office
 **Product priorities:** Distinctive visual identity, useful live monitoring, and broad verified compatibility
