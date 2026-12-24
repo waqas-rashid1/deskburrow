@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a reproducible Deskburrow problem.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Search existing issues first. Do not include credentials, private prompts, source code, endpoint files, or raw transcripts. Report security issues privately using SECURITY.md."
+  - type: input
+    id: version
+    attributes:
+      label: Deskburrow version
+      placeholder: "0.3.0 preview, or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and architecture
+      placeholder: "Ubuntu 24.04, x64, Wayland; or Windows/macOS version and architecture"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Workbench control
+        - Observation hooks
+        - Office view or settings
+        - Installation or updates
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and runtime version
+      description: "Include CLI/editor version, or write not applicable. Do not include a private executable path."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "Use a minimal, disposable project where possible."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and sanitized evidence
+      description: "Include a short error or screenshot with private data removed."
+    validations:
+      required: true

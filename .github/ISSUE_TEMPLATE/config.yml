@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup and troubleshooting
+    url: https://github.com/waqas-rashid1/deskburrow/blob/main/SUPPORT.md
+    about: Read setup guidance and common troubleshooting steps.
+  - name: Security reporting
+    url: https://github.com/waqas-rashid1/deskburrow/blob/main/SECURITY.md#reporting
+    about: Follow the private reporting instructions; do not post vulnerabilities publicly.

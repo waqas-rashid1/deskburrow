@@ -1,0 +1,62 @@
+name: Compatibility report
+description: Share results for a provider runtime or operating system.
+title: "[Compatibility]: "
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: "Report only what you tested. Passing synthetic tests does not qualify a live provider. Remove all private paths, prompts, and credentials."
+  - type: input
+    id: app_version
+    attributes:
+      label: Deskburrow version or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, architecture, and installation method
+      placeholder: "OS version, x64/arm64, source/AppImage/deb/installer"
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Provider product and exact runtime version
+      description: "Distinguish CLI, editor, and desktop bundled runtimes."
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Integration tested
+      options:
+        - Workbench control with a live provider
+        - Observation hooks with a live provider
+        - Both live control and observation
+        - Synthetic protocol or UI tests only
+        - Packaging or startup only
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Passed the scenarios listed below
+        - Partially working
+        - Failed
+    validations:
+      required: true
+  - type: textarea
+    id: scenarios
+    attributes:
+      label: Scenarios tested and results
+      description: "List each actual check, such as new chat, follow-up, approval, cancellation, child-agent visibility, history, or restart. Mark anything untested."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence and limitations
+      description: "Include relevant errors or demo screenshots. Note any special launch flags or setup."

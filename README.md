@@ -4,6 +4,18 @@
   <p><strong>A little home for your AI team.</strong></p>
   <p>An original desktop workbench for operating Codex, Claude Code and compatible Cursor ACP chats, alongside local activity observation.</p>
   <p>Local first · Original illustrated office · Honest connection status</p>
+  <p>
+    <a href="https://github.com/waqas-rashid1/deskburrow/actions/workflows/checks.yml"><img src="https://github.com/waqas-rashid1/deskburrow/actions/workflows/checks.yml/badge.svg" alt="Build and test checks" /></a>
+    <img src="https://img.shields.io/badge/version-0.3.0_preview-d97757" alt="Version 0.3.0 preview" />
+    <img src="https://img.shields.io/badge/built_with-Electron_%2B_React-47848f" alt="Built with Electron and React" />
+  </p>
+  <p>
+    <a href="#run-locally">Get started</a> ·
+    <a href="docs/workbench.md">Workbench guide</a> ·
+    <a href="docs/compatibility.md">Compatibility</a> ·
+    <a href="docs/plan.md">Product plan</a> ·
+    <a href="https://github.com/waqas-rashid1/deskburrow/issues/new/choose">Report an issue</a>
+  </p>
 </div>
 
 > **0.3.0 preview:** This is a functioning desktop foundation, not a certified production release. Linux desktop and synthetic connector end-to-end checks are recorded in [validation](docs/validation.md). Real installed provider versions, macOS, and Windows still require qualification.
@@ -11,6 +23,15 @@
 ![Deskburrow office with simulated agents](docs/office-preview.png)
 
 *The screenshot shows clearly labelled demo data, not real provider sessions.*
+
+## Your AI team, in view
+
+Deskburrow brings coding-agent activity into an illustrated desktop office and a functional chat workbench. See which instances are working, which need your input, and which have failed. Keep the conversation moving with approvals, answers, diagnosis requests, and follow-up prompts from the same desktop UI.
+
+- **A workspace with its own identity:** original characters and office scenes, a custom workspace name, accents, themes, and reduced-motion controls.
+- **Control where supported:** operate chats through provider runtimes; observe external sessions through local hooks.
+- **Visible collaboration:** inspect reported child agents, handoffs, tool activity, and failures without treating missing events as success.
+- **Explicit human decisions:** review supported approvals and forms in context; keep provider authentication in its browser flow.
 
 ## Operate provider chats
 
@@ -100,6 +121,14 @@ Real provider qualification, signed/notarized installers where applicable, opera
 
 See [the product plan](docs/plan.md), [security](SECURITY.md), [brand guide](docs/brand.md), and [release checklist](docs/releasing.md).
 
+## Contributing and support
+
+Bug reports, compatibility results, documentation improvements, and focused pull requests are welcome. Start with the [contribution guide](CONTRIBUTING.md) and [support guide](SUPPORT.md). Use the [issue forms](https://github.com/waqas-rashid1/deskburrow/issues/new/choose) to include the runtime and operating-system details needed to reproduce a problem.
+
+For security concerns, follow the [private reporting instructions](SECURITY.md#reporting). Do not attach credentials, private prompts, or unredacted conversation logs to public issues.
+
 ## Ownership
 
 Original application maintained for **waqas-rashid1/deskburrow**. No code or artwork was forked from Agent Office. This repository is currently **UNLICENSED**; a public open-source license has not been selected. Third-party components retain their respective licenses; see [notices](THIRD_PARTY_NOTICES.md).
+
+Deskburrow is an independent project and is not affiliated with or endorsed by OpenAI, Anthropic, or Cursor. Provider names identify compatibility targets.

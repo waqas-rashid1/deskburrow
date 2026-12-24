@@ -1,0 +1,24 @@
+name: Feature request
+description: Propose a desktop workflow or improvement.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: "Describe the user workflow and what currently gets in the way."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: "Explain how this should work in the desktop UI."
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and relevant compatibility
+      description: "Mention affected providers, versions, or official integration documentation if known."

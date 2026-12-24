@@ -1,6 +1,6 @@
 # Security and privacy
 
-Deskburrow combines a local observation tool with an explicit provider control clients. It is not a complete audit system.
+Deskburrow combines a local observation tool with explicit provider control clients. It is not a complete audit system.
 
 ## Boundaries
 
