@@ -1,0 +1,2 @@
+import fs from 'node:fs/promises';import {createHash} from 'node:crypto';import path from 'node:path';
+const files=(await fs.readdir('release')).filter(f=>/\.(AppImage|deb|dmg|zip|exe|yml|blockmap)$/.test(f)).sort();const lines=[];for(const name of files){const hash=createHash('sha256').update(await fs.readFile(path.join('release',name))).digest('hex');lines.push(`${hash}  ${name}`);}await fs.writeFile(`release/SHA256SUMS-${process.platform}`,lines.join('\n')+'\n');

@@ -2,28 +2,31 @@ import {app,BrowserWindow,ipcMain,shell,clipboard,dialog,Notification,Tray,Menu,
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {spawnSync} from 'node:child_process';
+import {spawnSync,spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {Observatory} from '../core/state.mjs';
 import {startCollector} from '../core/collector.mjs';
 import {Integrations} from '../core/integrations.mjs';
-import {ControlRoom} from '../core/control.mjs';
+import {ControlHub} from '../core/hub.mjs';
+import {externalURL} from '../core/external.mjs';
+import {updates} from './updates.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 if (process.env.DESKBURROW_TEST_DATA) app.setPath('userData',process.env.DESKBURROW_TEST_DATA);
 const dataDir = app.getPath('userData');
 const store = new Observatory();
-const control = new ControlRoom();
-let runtimePath=process.env.DESKBURROW_CODEX || 'codex';
+const control = new ControlHub();
+if(process.env.DESKBURROW_TEST_DATA&&process.env.DESKBURROW_TEST_CODEX_SCRIPT){const {CodexClient}=await import('../core/codex-client.mjs');control.rooms.codex.factory=options=>new CodexClient({...options,args:[process.env.DESKBURROW_TEST_CODEX_SCRIPT]});}
+let drafts={};let saveTimer;let updater;const logins=new Map();
 let controlledHistory=[];
 let controlWrites=Promise.resolve();
 function saveControlSettings(){
- const value=JSON.stringify({runtimePath,history:controlledHistory.slice(-100)});
- controlWrites=controlWrites.catch(()=>{}).then(()=>fs.writeFile(path.join(dataDir,'control.json'),value,{mode:0o600}));
+ const value=JSON.stringify({paths:control.paths,provider:control.selected,history:controlledHistory.slice(-100),chats:control.snapshot().chats.map(({id,title,cwd,controlled,parentId})=>({id,title,cwd,controlled,parentId})),drafts});
+ controlWrites=controlWrites.catch(()=>{}).then(async()=>{await fs.writeFile(path.join(dataDir,'control.json.tmp'),value,{mode:0o600});await fs.rename(path.join(dataDir,'control.json.tmp'),path.join(dataDir,'control.json'));});
  return controlWrites;
 }
 async function rememberChat(id){const c=control.chats.get(id);controlledHistory=controlledHistory.filter(x=>x.id!==id);controlledHistory.push({id,title:c.title,cwd:c.cwd});await saveControlSettings();}
-function controlSnapshot(){return {...control.snapshot(),runtimePath,history:controlledHistory};}
+function controlSnapshot(){return {...control.snapshot(),history:controlledHistory,drafts,updates:updater?.snapshot()};}
 let win, tray, collector, integrations, quitting=false, timer;
 let prefs = {theme:'dark',accent:'mint',workspace:'My workspace',privateMode:false,reducedMotion:false,notifications:false,mutedProjects:[]};
 const pending = new Map();
@@ -66,7 +69,7 @@ else {
   app.on('second-instance',show);
   app.whenReady().then(async () => {
   await fs.mkdir(dataDir,{recursive:true,mode:0o700});
-  try {const settings=JSON.parse(await fs.readFile(path.join(dataDir,'control.json'),'utf8'));if(!process.env.DESKBURROW_CODEX&&typeof settings.runtimePath==='string')runtimePath=settings.runtimePath;if(Array.isArray(settings.history))controlledHistory=settings.history.slice(-100);}catch{}
+  try {const settings=JSON.parse(await fs.readFile(path.join(dataDir,'control.json'),'utf8'));for(const p of ['codex','claude','cursor'])if(typeof settings.paths?.[p]==='string')control.paths[p]=settings.paths[p];if(settings.runtimePath)control.paths.codex=settings.runtimePath;if(process.env.DESKBURROW_CODEX)control.paths.codex=process.env.DESKBURROW_CODEX;if(Array.isArray(settings.history))controlledHistory=settings.history.slice(-100);control.restore(settings.chats||controlledHistory);if(['codex','claude','cursor'].includes(settings.provider))control.selected=settings.provider;if(settings.drafts&&typeof settings.drafts==='object')drafts=settings.drafts;}catch{}
   try {await savePrefs(JSON.parse(await fs.readFile(path.join(dataDir,'preferences.json'),'utf8')));} catch {}
   try {
     collector=await startCollector(store);
@@ -83,28 +86,46 @@ else {
   win.on('close',event=>{if(!quitting&&tray){event.preventDefault();win.hide();}});
   try {tray=new Tray(nativeImage.createFromPath(path.join(root,'assets/icon.png')).resize({width:22,height:22}));tray.setToolTip('Deskburrow');tray.setContextMenu(Menu.buildFromTemplate([{label:'Open Deskburrow',click:show},{type:'separator'},{label:'Quit Deskburrow',click:()=>{quitting=true;app.quit();}}]));tray.on('click',show);}catch{}
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Deskburrow',submenu:[{label:'Show window',click:show},{label:'Quit',accelerator:'CmdOrCtrl+Q',click:()=>{quitting=true;app.quit();}}]},{label:'Edit',submenu:[{role:'copy'},{role:'paste'},{role:'selectAll'}]},{label:'View',submenu:[{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  updater=updates({app,control,emit:()=>{if(win&&!win.isDestroyed())win.webContents.send('control-state',controlSnapshot());}});
   let lastRequests=new Set();
   control.on('change',()=>{
+    clearTimeout(saveTimer);saveTimer=setTimeout(()=>void saveControlSettings().catch(()=>{}),500);
     if(win&&!win.isDestroyed())win.webContents.send('control-state',controlSnapshot());
     const requests=control.snapshot().requests;
     if(prefs.notifications&&requests.some(r=>!lastRequests.has(r.id)&&!prefs.mutedProjects.includes(control.chats.get(r.threadId)?.cwd)))notify('An agent needs your input','Open Workbench to review the request.');
     lastRequests=new Set(requests.map(r=>r.id));
   });
   handle('control-snapshot',()=>controlSnapshot());
-  handle('control-connect',async()=>{await control.connect(runtimePath);return controlSnapshot();});
+  handle('control-connect',async()=>{await control.connect();return controlSnapshot();});
+  handle('control-disconnect',async()=>{const room=control.rooms[control.selected];if(room.snapshot().chats.some(c=>['starting','working','waiting'].includes(c.status))){const r=await dialog.showMessageBox(win,{type:'question',title:'Disconnect this provider?',message:'Active chats on this connection will be interrupted.',buttons:['Keep connected','Interrupt and disconnect'],defaultId:0,cancelId:0});if(r.response!==1)return controlSnapshot();}await room.shutdown();return controlSnapshot();});
   handle('control-runtime',async()=>{
-    if(control.connected||control.connecting)throw new Error('Restart Deskburrow before changing a connected runtime.');
-    const selected=await dialog.showOpenDialog(win,{title:'Choose the installed Codex executable',properties:['openFile']});
-    if(selected.canceled)return runtimePath;runtimePath=selected.filePaths[0];await saveControlSettings();return runtimePath;
+    if(control.connected||control.connecting)throw new Error('Disconnect this provider before changing its runtime.');
+    const selected=await dialog.showOpenDialog(win,{title:`Choose the installed ${control.selected} executable`,properties:['openFile']});
+    if(!selected.canceled)control.paths[control.selected]=selected.filePaths[0];await saveControlSettings();return control.paths[control.selected];
   });
+  handle('control-provider',provider=>{control.select(provider);return controlSnapshot();});
+  handle('control-list',cursor=>control.list(cursor));
+  handle('control-history',(id,cursor)=>control.history(id,cursor));
+  handle('control-children',id=>control.children(id));
+  handle('control-draft',async(id,value)=>{if(typeof id!=='string'||!control.chats.has(id)||typeof value!=='string'||value.length>64000)throw new Error('Invalid draft.');drafts[id]=value;await saveControlSettings();return true;});
+  async function openAuth(value){const url=externalURL(value);const result=await dialog.showMessageBox(win,{type:'question',title:'Open external authorization',message:`Continue in your browser at ${url.host}?`,detail:'Only proceed if you trust this provider and the requested action. Return here when finished. Closing a browser tab does not approve a request.',buttons:['Open browser','Cancel'],defaultId:1,cancelId:1});if(result.response!==0)return false;await shell.openExternal(url.href);return true;}
+  handle('control-open-request',async id=>{const r=control.snapshot().requests.find(x=>x.id===id);if(!r||r.mode!=='url')throw new Error('Authorization request expired.');return openAuth(r.url);});
+  handle('control-login',async methodId=>{const p=control.selected;const room=control.rooms[p];
+    if(p==='codex'){room.ensure();const result=await room.client.request('account/login/start',{type:'chatgpt'});if(result.authUrl)await openAuth(result.authUrl);return 'Complete sign-in in your browser. The runtime receives the result directly.';}
+    if(p==='cursor'){room.ensure();await room.client.request('authenticate',{methodId});return 'Provider authentication completed.';}
+    if(logins.has(p))throw new Error('Claude sign-in is already running. Complete its browser flow first.');
+    const child=spawn(control.paths.claude,['auth','login'],{stdio:['ignore','pipe','pipe'],windowsHide:true});logins.set(p,child);child.stdout.on('data',()=>{});child.stderr.on('data',()=>{});child.on('error',e=>{logins.delete(p);room.error=`Could not start Claude sign-in: ${e.message}`;room.changed();});child.on('exit',code=>{logins.delete(p);room.error=code===0?'':'Claude login did not complete. Try signing in again.';room.authNotice=code===0?'Claude sign-in completed. Connect to start working.':'';room.changed();});
+    return 'Claude sign-in started. Complete the provider’s browser flow, then connect. If no browser opens, use the provider’s own login command.';
+  });
+  handle('control-updates',action=>updater.action(action));
   handle('control-folder',async()=>{const selected=await dialog.showOpenDialog(win,{title:'Choose the project this chat may work in',properties:['openDirectory']});return selected.canceled?'':selected.filePaths[0];});
   handle('control-start',async cwd=>{
     if(typeof cwd!=='string'||!path.isAbsolute(cwd)||!(await fs.stat(cwd)).isDirectory())throw new Error('Choose an existing absolute project folder.');
     const id=await control.start({cwd});await rememberChat(id);return id;
   });
-  handle('control-resume',async id=>{
-    const result=await dialog.showMessageBox(win,{type:'question',title:'Resume Codex chat here?',message:'Stop using this chat in other clients before continuing.',detail:'Deskburrow will resume this local Codex thread with workspace-write sandboxing and on-request approvals. Do not run the same chat concurrently in another client.',buttons:['Resume here','Cancel'],defaultId:1,cancelId:1});
-    if(result.response!==0)return null;const loaded=await control.resume(id);await rememberChat(loaded);return loaded;
+  handle('control-resume',async (id,cwd)=>{
+    const result=await dialog.showMessageBox(win,{type:'question',title:'Resume provider chat here?',message:'Stop using this chat in other clients before continuing.',detail:'Deskburrow will resume this local provider session using its configured permissions. Do not run the same chat concurrently in another client.',buttons:['Resume here','Cancel'],defaultId:1,cancelId:1});
+    if(result.response!==0)return null;const loaded=await control.resume(id,cwd);await rememberChat(loaded);return loaded;
   });
   handle('control-prompt',async(id,prompt)=>{const result=await control.prompt(id,prompt);await rememberChat(id);return result;});
   handle('control-interrupt',id=>control.interrupt(id));
@@ -159,7 +180,7 @@ else {
     void (async()=>{
       const active=control.snapshot().chats.some(c=>c.controlled&&['starting','working','waiting'].includes(c.status));
       if(active){const choice=await dialog.showMessageBox(win,{type:'question',title:'Quit while agents are working?',message:'Quitting interrupts chats controlled by Deskburrow.',buttons:['Keep working','Interrupt and quit'],defaultId:0,cancelId:0});if(choice.response!==1){quitting=false;shutdownPending=false;return;}}
-      await control.shutdown();quitting=true;clearInterval(timer);collector?.server.close();await fs.unlink(path.join(dataDir,'endpoint.json')).catch(()=>{});shutdownComplete=true;app.quit();
+      clearTimeout(saveTimer);await saveControlSettings();await controlWrites;for(const child of logins.values())child.kill();await control.shutdown();quitting=true;clearInterval(timer);collector?.server.close();await fs.unlink(path.join(dataDir,'endpoint.json')).catch(()=>{});shutdownComplete=true;app.quit();
     })().catch(()=>{shutdownPending=false;quitting=false;});
   });
   app.on('window-all-closed',()=>{if(!tray)app.quit();});

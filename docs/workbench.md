@@ -1,44 +1,37 @@
-# Two-way workbench — 0.2.0 preview
+# Workbench — 0.3.0 preview
 
-Deskburrow now has two independent integration modes. Workbench controls Codex threads through a private stdio app-server process. The burrow and Activity retain metadata-only hook observation for external Claude Code, Codex, and Cursor sessions. An observation card never silently becomes a controllable session.
+Deskburrow controls its own provider connections. It does not inject prompts into a different desktop window or take over that window's live process. Existing sessions must be stopped in their original client and explicitly resumed here.
 
-## Start working
+## Connect and work
 
-1. Open **Workbench** and **Connect Codex**. The default executable is `codex` on PATH. **Choose executable** selects an installed native Codex executable if PATH is unavailable. Selecting a program means it will run as your user; choose only a trusted installed runtime.
-2. Choose a project directory and **Create chat**. New chats use workspace-write sandboxing and on-request approval. The provider's own configuration and managed policy still apply.
-3. Send a task. Replies, commands, command output, file changes, plans, and reported agent handoffs appear in the chat.
-4. Answer questions, choose options, approve once, decline, or cancel in the relevant request card. No response is pre-submitted or automatically approved. Permission grants are limited to the requested scope and current turn.
-5. Send the next prompt after completion. It targets the same thread, so Codex retains context. Independent chats can run concurrently.
-6. Use **Interrupt** to stop a running turn. A failed tool retains its output and shows an error face and a suggested next step. **Draft a diagnosis request** prepares a follow-up for review; it does not send or retry automatically.
+1. Choose Codex, Claude, or Cursor (ACP). Use Choose executable if the provider command is not on the desktop application's PATH.
+2. Connect. Codex launches `app-server`; Claude uses the official Agent SDK with the selected installed Claude executable; Cursor launches `agent acp` and must negotiate ACP version 1.
+3. Use Sign in where offered. Codex opens its official OAuth flow after a native host confirmation. Claude starts `claude auth login`. Cursor exposes agent-owned authentication methods from initialization. Terminal/env-var authentication methods still require the provider's setup. Passwords are never collected by Deskburrow.
+4. Choose a project folder and create a chat. Each provider retains its own context and billing. Codex requests workspace-write/on-request; Claude uses default permissions; Cursor's runtime owns its policy. Provider settings may already allow some operations without asking.
+5. Send prompts, inspect reported tools, answer questions and permission requests, interrupt, and send follow-ups. Different provider connections can remain active together. Disconnect affects only the selected provider; active work requires confirmation.
 
-Codex uses its existing authentication and may consume the signed-in account's allowance. Deskburrow does not collect provider credentials. If authentication is missing, sign in to the selected runtime using the provider's supported login flow; this preview does not implement an embedded login UI.
+## Child agents and errors
 
-## Existing chats
+Subagents receive separate cards and links when reported. Codex collaboration events, Claude task events/transcript helpers, and ACP child-session announcements feed these views. Nested children remain parent-owned. Hidden activity cannot be reconstructed. Private reasoning is excluded.
 
-Enter a local thread ID or select a previously controlled chat. Stop using that thread in other clients first and confirm the native resume dialog. This starts a session for the stored thread in Deskburrow's runtime; it does not attach to another desktop process. Runtime versions, accounts, homes, and environments must match sufficiently to access that thread.
+Refresh child visibility discovers Claude's saved child transcripts, or reloads Codex history for reported relationships. Browse transcript can inspect those child transcripts when accessible. ACP children stream automatically; the protocol forbids directly resuming them. Cursor therefore reports this limitation rather than pretending to attach.
 
-The runtime owns conversation persistence. Deskburrow saves only the selected executable and up to 100 controlled-chat references (ID, title, working directory) in `control.json`, mode 0600 where supported. Displayed conversation content stays in memory. Resume requests the most recent 20 turns through the official API; this is not an unlimited transcript browser.
+Failed tools display an error face and reported output. **Ask agent to diagnose** sends a real diagnosis prompt to the same chat (or its parent) once idle. It requests causes, evidence and numbered fixes before changes. This uses the normal provider permissions; it is not a separate security sandbox. **Prepare follow-up from this guidance** puts a proposed fix into the composer for editing and explicit sending. Nothing executes a generated repair command automatically.
 
-## Instances and collaboration
+## Forms and authorization
 
-Instance cards and directed handoffs are derived from `collabAgentToolCall`, compatible `collabToolCall`, and `subAgentActivity` events. Sender, receiver, delegated prompt, reported status, and available child results are shown. No animation invents inter-agent messages. Child details depend on what the runtime emits; a reported instance is not proof that all its internal events were delivered. Parent and child completion remain independent. Guide subagents through their parent chat.
+Questions support explicit option selection and typed answers. MCP forms support nested objects, arrays, scalar enums, numeric bounds, required fields, standard formats, and oneOf/anyOf choices. Main-process JSON Schema validation checks submissions. Depth/size limits apply. References, regex schemas, unrenderable object shapes and unsupported requests fail closed; decline/cancel remain available.
 
-## Input coverage
+URL requests display their destination and require native confirmation before opening the system browser. Remote URLs must use HTTPS; credential-bearing and executable URLs are refused. After completing the external step, the user returns and acknowledges it. The provider verifies authorization itself. Browser closure is not treated as approval. Provider pages are not embedded in an Electron webview.
 
-Supported: command and file-change approvals, turn-scoped permission grants, request-user-input options and typed answers, and basic MCP forms with string/boolean/number/integer fields, string enums, required fields and simple length/range limits.
+## History and recovery
 
-Complex or nested MCP schemas, URL-based elicitation, dynamic tool execution, authentication/attestation requests, and unrecognized protocol requests are not auto-accepted. Unsupported forms expose decline/cancel. Oversized approval details are rejected rather than silently shortened and approved. Known request IDs expire when resolved, interrupted, completed, or disconnected.
+Browse provider history pages through the selected provider's sessions; filtering searches loaded results. Codex transcript pages use `thread/items/list` (older runtimes can fall back to turns); Claude uses official SDK session/subagent history helpers. ACP replays available history on load, with separate session listing only when advertised. It does not promise arbitrary transcript pagination.
 
-## Failure and privacy behavior
+The live timeline holds the most recent 300 items per chat. Transcript pagination is separate, so earlier provider records remain browsable. Individual displayed outputs have size limits. No feature can recover material already removed by the provider.
 
-Unexpected disconnect clears pending decisions, marks affected chats disconnected, and requires explicit resumption. A timed-out turn-start has an unknown outcome; inspect/resume before retrying. There are no automatic retries. A failed tool can appear within a completed turn; completion is not a claim that the task succeeded.
+Runtime choices, up to 100 chat references, child relationships and drafts are saved atomically in private `control.json`. On restart the cards return disconnected, with no pending permissions and no automatic prompt replay. Reconnect the appropriate provider, inspect history, and explicitly resume. Incomplete work is not labeled successful. Drafts are local plaintext protected by OS account permissions; use Private display when sharing your screen.
 
-Private display hides Workbench content and controls. Raw reasoning events are excluded from the view and store. Commands, diffs, prompts, responses, and tool output can contain private information, so avoid sharing screenshots without reviewing them.
+## Qualification
 
-## Verified boundary
-
-Validated on Linux with Codex CLI **0.180.0**: live handshake, a harmless real conversation, a same-thread follow-up with retained context, and resumption/history loading. Native UI tests exercise decisions, typed input, subagent events and errors with an explicit test-only protocol peer. Real multi-agent spawning and every live approval variant have not been qualified yet.
-
-Claude and Cursor remain observation-only in 0.2.0. Windows/macOS control, remote sessions, reconnecting to an existing desktop process, exhaustive transcript pagination, and embedded provider login are not qualified.
-
-Protocol reference: [official Codex app-server documentation](https://learn.chatgpt.com/docs/app-server). The installed runtime's generated types were checked during development; runtime versions can differ.
+Codex CLI 0.180.0 has a recorded live conversation/follow-up/resume check. Claude and Cursor adapters have contract tests; live Claude testing requires sign-in, and live Cursor testing requires an installed compatible ACP executable. A successful simulated test is not provider certification. No parity claim is made for every Claude Desktop, Codex Desktop, Cursor IDE, remote, WSL or container configuration.

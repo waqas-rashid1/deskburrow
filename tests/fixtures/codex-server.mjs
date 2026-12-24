@@ -9,6 +9,7 @@ readline.createInterface({input:process.stdin}).on('line',line=>{const m=JSON.pa
  if(m.method==='turn/start'){
   const threadId=m.params.threadId,turnId='turn-'+(++turns),base={threadId,turnId};result({turn:{id:turnId}});event('turn/started',{threadId,turn:{id:turnId}});
   event('item/completed',{...base,item:{type:'userMessage',id:'user-'+turnId,content:m.params.input}});
+  if(m.params.input[0].text.startsWith('Diagnose this failure.')){event('item/completed',{...base,item:{type:'agentMessage',id:'reply-'+turnId,text:'Diagnosis received: review the missing dependency, then choose a fix.'}});event('turn/completed',{threadId,turn:{id:turnId,status:'completed'}});return;}
   if(m.params.input[0].text==='Follow up'){event('item/completed',{...base,item:{type:'agentMessage',id:'reply-'+turnId,text:'Follow-up received in '+threadId}});event('turn/completed',{threadId,turn:{id:turnId,status:'completed'}});return;}
   event('item/completed',{...base,item:{id:'spawn-'+turnId,type:'collabAgentToolCall',tool:'spawnAgent',status:'completed',senderThreadId:threadId,receiverThreadIds:['child-'+turnId],prompt:'Inspect the test fixture',agentsStates:{['child-'+turnId]:{status:'running'}}}});
   event('item/started',{...base,item:{id:'command-'+turnId,type:'commandExecution',command:'npm test',status:'inProgress'}});

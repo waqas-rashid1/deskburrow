@@ -1,0 +1,8 @@
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+export function updates({app,control,emit}){
+ const state={status:app.isPackaged?'idle':'development',version:app.getVersion(),available:'',error:''};let updater;
+ function send(){emit({...state});return {...state};}
+ function init(){if(updater)return updater;({autoUpdater:updater}=require('electron-updater'));updater.autoDownload=false;updater.autoInstallOnAppQuit=false;updater.setFeedURL({provider:'github',owner:'waqas-rashid1',repo:'deskburrow'});updater.on('update-available',i=>{state.available=i.version;state.status='available';send();});updater.on('update-not-available',()=>{state.status='current';send();});updater.on('download-progress',p=>{state.status=`downloading ${Math.round(p.percent)}%`;send();});updater.on('update-downloaded',()=>{state.status='ready';send();});updater.on('error',e=>{state.status='error';state.error=e.message;send();});return updater;}
+ return {snapshot:()=>({...state}),async action(action){if(!app.isPackaged)throw new Error('Updates are available in installed release builds.');if(!['check','download','install'].includes(action))throw new Error('Unknown update action.');const u=init();state.error='';if(action==='check'){state.status='checking';send();await u.checkForUpdates();}if(action==='download'){if(state.status!=='available')throw new Error('Check for an available update first.');await u.downloadUpdate();}if(action==='install'){if(state.status!=='ready')throw new Error('Download an update first.');if(control.snapshot().chats.some(c=>['starting','working','waiting'].includes(c.status)))throw new Error('Finish or interrupt active chats before installing an update.');u.quitAndInstall(false,true);}return send();}};
+}

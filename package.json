@@ -1,11 +1,12 @@
 {
   "name": "deskburrow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "A visual desktop workbench for Codex conversations and local agent activity.",
+  "description": "A visual desktop workbench for Codex, Claude Code and Cursor-compatible agents.",
   "author": {
     "name": "waqas-rashid1",
-    "url": "https://github.com/waqas-rashid1"
+    "url": "https://github.com/waqas-rashid1",
+    "email": "102940015+waqas-rashid1@users.noreply.github.com"
   },
   "homepage": "https://github.com/waqas-rashid1/deskburrow",
   "repository": {
@@ -25,7 +26,8 @@
     "package:linux": "npm run build && electron-builder --linux AppImage --publish never",
     "package:dir": "npm run build && electron-builder --dir --publish never",
     "test:desktop": "node scripts/desktop-check.mjs",
-    "test:workbench": "node scripts/workbench-check.mjs"
+    "test:workbench": "node scripts/workbench-check.mjs",
+    "package:all": "npm run build && electron-builder --publish never"
   },
   "build": {
     "appId": "io.deskburrow.desktop",
@@ -43,7 +45,8 @@
     ],
     "linux": {
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb"
       ],
       "category": "Development",
       "icon": "assets/icon.png",
@@ -51,18 +54,33 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        "dmg",
+        "zip"
       ],
-      "category": "public.app-category.developer-tools"
+      "category": "public.app-category.developer-tools",
+      "hardenedRuntime": true,
+      "notarize": true
     },
     "win": {
       "target": [
         "nsis"
       ]
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "waqas-rashid1",
+        "repo": "deskburrow",
+        "releaseType": "draft"
+      }
+    ]
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.358",
     "@fontsource-variable/dm-sans": "^5.3.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "electron-updater": "^6.8.11",
     "jsonc-parser": "^3.3.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

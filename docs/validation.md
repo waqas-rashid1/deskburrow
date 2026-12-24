@@ -1,3 +1,27 @@
+# Workbench validation — 0.3.0
+
+Date: December 25, 2026 (Asia/Karachi).
+
+Implemented across the six requested areas: Claude SDK and Cursor ACP adapters alongside Codex, provider-isolated IDs and approvals, reported child events and transcript discovery, nested JSON Schema forms, external authorization and provider sign-in controls, provider session/transcript browsing, atomic references/drafts recovery, diagnosis submission and editable fix follow-ups, cross-platform native CI, unsigned packages, credential-gated signed draft releases, and explicit update controls.
+
+Verified locally:
+
+- 38 automated tests covering existing observation behavior and the new provider adapters, permission boundaries, child routing, private-reasoning filtering, forms, URL validation, history cursors and provider switching during requests.
+- TypeScript/production renderer build and production dependency audit (zero known vulnerabilities at test time).
+- Native Linux Workbench test through actual Electron main/preload and stdio: approval, selected/typed answers, child failure, diagnosis submission, same-chat follow-up, provider switching, private display, and persisted draft/reference recovery after restart without approval replay.
+- Packaged Linux Workbench test passed with the same isolated protocol peer.
+- Real Codex CLI 0.180.0: new conversation, correct response, context-preserving follow-up, separate-process resume and paged public item history (four public items). No project modification or tool execution was requested.
+- Installed Claude executable and official SDK loaded; SDK session listing worked. Authentication status reported signed out, so no model-account conversation was attempted.
+- Linux x64 AppImage and deb packages built; deb installation on a clean OS and AppImage mounting still need qualification.
+
+Not yet verified: live Claude conversation/approvals, any installed Cursor ACP runtime, real multi-agent model events beyond the protocol fixtures, every external login/form variant, Windows/macOS desktop results until their CI jobs complete, Apple Silicon, signed/notarized releases, and update-over-existing-install. Cursor CLI is absent on this machine. Signing/notarization credentials have not been supplied.
+
+The signed release workflow intentionally fails when credentials are absent. The local host's previously approved Chromium sandbox exception remains a local testing constraint; no release launcher adds that exception. Package generation and Electron preference checks do not prove OS sandbox enforcement.
+
+Primary API references and precise provider boundaries are in compatibility.md and workbench.md. Historical 0.2/0.1 evidence follows and is not new 0.3 certification.
+
+---
+
 # Workbench validation — 0.2.0
 
 Date: December 25, 2026 (Asia/Karachi).

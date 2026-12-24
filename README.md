@@ -2,21 +2,21 @@
   <img src="assets/icon.svg" width="88" alt="Deskburrow mascot" />
   <h1>Deskburrow</h1>
   <p><strong>A little home for your AI team.</strong></p>
-  <p>An original desktop workbench for operating Codex chats and observing Claude Code, Codex, and Cursor activity.</p>
+  <p>An original desktop workbench for operating Codex, Claude Code and compatible Cursor ACP chats, alongside local activity observation.</p>
   <p>Local first · Original illustrated office · Honest connection status</p>
 </div>
 
-> **0.2.0 preview:** This is a functioning desktop foundation, not a certified production release. Linux desktop and synthetic connector end-to-end checks are recorded in [validation](docs/validation.md). Real installed provider versions, macOS, and Windows still require qualification.
+> **0.3.0 preview:** This is a functioning desktop foundation, not a certified production release. Linux desktop and synthetic connector end-to-end checks are recorded in [validation](docs/validation.md). Real installed provider versions, macOS, and Windows still require qualification.
 
 ![Deskburrow office with simulated agents](docs/office-preview.png)
 
 *The screenshot shows clearly labelled demo data, not real provider sessions.*
 
-## Operate real Codex chats
+## Operate provider chats
 
-Open **Workbench → Connect Codex**, choose a project folder, and create a chat. Send tasks, inspect streamed work and file changes, answer questions, approve or decline actions, interrupt a turn, and send follow-up prompts in the same conversation. Multiple controlled chats can run independently.
+Open **Workbench → choose a provider → Connect**, choose a project folder, and create a chat. Send tasks, inspect streamed work and file changes, answer questions, approve or decline actions, interrupt a turn, and send follow-up prompts in the same conversation. Multiple controlled chats can run independently.
 
-Reported subagents have their own instance cards and directed handoffs. Failures show an error face, output, a suggested next step, and a button to draft a diagnosis request. Workbench supports selected/typed answers and basic MCP forms; unsupported requests are never auto-approved.
+Reported subagents have their own instance cards and directed handoffs. Failures show an error face, output, a suggested next step, and a button that sends an agent diagnosis request. Workbench supports selected/typed answers and nested MCP forms and external authorization flows; unsupported requests are never auto-approved.
 
 Resume an existing local thread by ID after stopping its use in other clients. This resumes stored context through Deskburrow's runtime; it does not attach to another desktop app's running process. See [Workbench setup and boundaries](docs/workbench.md).
 
@@ -35,11 +35,11 @@ Resume an existing local thread by ID after stopping its use in other clients. T
 - Export a privacy-safe SVG activity card. It contains only counts, never paths, project names, or session IDs.
 - Explore an isolated demo without installing hooks or changing agent settings.
 
-Approvals, prompts, cancellation, and resumption are available for controlled Codex chats in Workbench. External hook observations remain read-only. Codex may require a hook trust review in its own interface. Deskburrow never bypasses that review.
+Approvals, prompts, cancellation, and resumption are available for controlled provider chats in Workbench. External hook observations remain read-only. Codex may require a hook trust review in its own interface. Deskburrow never bypasses that review.
 
 ## Run locally
 
-Requirements: **Node.js 22+**, npm, and a graphical desktop. Codex control also requires an installed, authenticated Codex app-server runtime (tested with CLI 0.180.0). Provider software is installed separately. Node is also needed by the lightweight hook forwarder after packaging.
+Requirements: **Node.js 22+**, npm, and a graphical desktop. Control requires an installed compatible provider runtime and its sign-in. Codex was live-tested with CLI 0.180.0; Claude/Cursor live qualification is pending. Provider software is installed separately. Node is also needed by the lightweight hook forwarder after packaging.
 
 ```sh
 git clone https://github.com/waqas-rashid1/deskburrow.git
@@ -54,7 +54,9 @@ The browser-only UI preview runs with `npm run dev`. It can explore demo data an
 
 ## Compatibility
 
-- **Claude Code CLI / local Claude Desktop Code:** adapter for documented lifecycle, tool, permission, and subagent hooks. Desktop's bundled runtime is independently versioned. Real-version qualification is pending.
+- **Claude control:** official Agent SDK adapter with default permissions, questions, tool activity, history, and reported child transcripts. Live-account qualification pending.
+- **Cursor control:** ACP v1 adapter with negotiated session, permission and authentication capabilities. Requires a compatible `agent acp` executable; not every Cursor release is guaranteed.
+- **Claude Code CLI / local Claude Desktop Code observation:** adapter for documented lifecycle, tool, permission, and subagent hooks. Desktop's bundled runtime is independently versioned. Real-version qualification is pending.
 - **Codex CLI / local desktop:** adapter for documented local hooks. Requires supported runtime and trusted hooks. Hosted tools and cloud-orchestrated sessions are outside coverage.
 - **Cursor editor:** conservative passive profile for prompt, post-tool, edit, completion, and session events. Permission-decision hooks are intentionally not installed, so it does not report universal approval waits or guaranteed subagent starts.
 - **Cursor CLI:** experimental. Exact hook coverage must be tested on the installed version; desktop parity is not assumed.
@@ -66,7 +68,7 @@ See [compatibility](docs/compatibility.md) for the exact boundaries and verifica
 
 Provider hooks launch a short-lived Node forwarder. It strips prompts, arguments, results, and other content before submitting allowlisted metadata to an authenticated loopback collector. A deterministic state engine updates the sandboxed Electron renderer through a narrow preload bridge.
 
-Hook activity is memory-only (up to 200 agent observations and 500 timeline entries). Workbench separately displays conversation content in memory and saves controlled-chat references; the Codex runtime owns its own conversation history. Preferences and the endpoint credential are stored in Electron's local user-data directory. Existing provider settings receive timestamped backups when changed. No analytics, account, remote font request, or model API call is used by Deskburrow.
+Hook activity is memory-only (up to 200 agent observations and 500 timeline entries). Workbench separately displays conversation content in memory and atomically saves controlled-chat references and drafts; providers own their conversation history. Preferences and the endpoint credential are stored in Electron's local user-data directory. Existing provider settings receive timestamped backups when changed. No analytics or remote fonts are used. Controlled prompts use your provider account through its runtime.
 
 An agent becomes **Status unknown** after two minutes without new evidence. This does not mean it stopped. **Turn complete** does not prove its task succeeded. Parallel tools and subagents are tracked independently where identifiers are supplied.
 
@@ -94,7 +96,7 @@ If the app cannot start, remove only hook commands that point to Deskburrow's `h
 
 ## Production release gates
 
-Real provider qualification, signed/notarized installers where applicable, operating-system smoke tests, package review, and supported-version documentation are required before removing the preview label. There is no automatic updater yet. The current UI groups exact working-directory paths; worktree-aware canonical grouping and remote relays remain planned.
+Real provider qualification, signed/notarized installers where applicable, operating-system smoke tests, package review, and supported-version documentation are required before removing the preview label. An explicit check/download/install updater and signed-draft release workflow are implemented; signed releases and end-to-end update qualification need release credentials and platform testing. The current UI groups exact working-directory paths; worktree-aware canonical grouping and remote relays remain planned.
 
 See [the product plan](docs/plan.md), [security](SECURITY.md), [brand guide](docs/brand.md), and [release checklist](docs/releasing.md).
 

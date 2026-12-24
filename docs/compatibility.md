@@ -1,8 +1,11 @@
-# 0.2.0 control support
+# 0.3.0 control support
 
-Codex Workbench now adds two-way control through app-server: create/resume, prompts, interruption, streamed work, reported subagents and handoffs, scoped approvals, and questions/forms. Live conversation/follow-up/resume verified with Codex CLI 0.180.0 on Linux. This does not attach to another client's live process. See [workbench.md](workbench.md) and [validation.md](validation.md).
+- Codex: app-server create/resume, prompts, interruption, requests, live events, session listing, paged item history and reported child relationships. Live CLI 0.180.0 conversation/context tests are recorded in validation.md.
+- Claude: official Agent SDK adapter with tool permission callbacks, AskUserQuestion, MCP elicitation, streaming public text, task events and SDK session/subagent history. Installed CLI detected locally but signed out; actual account operation remains unqualified.
+- Cursor: ACP v1 negotiation, new/load/list when supported, prompts/cancel, once-only permission decisions, elicitation and announced child events. No local Cursor runtime is installed for live verification. The Cursor documentation endpoint currently redirects to a differently branded CLI; this implementation does not silently substitute that provider.
+- Existing desktop windows: hooks observe their activity; Workbench can explicitly resume compatible stored sessions after they stop in their original client. It does not control another window's running process.
 
-Claude/Cursor and externally running chats keep the observation-only scope below. Hook setup is independent of Workbench and is not required for controlled chats.
+Hook setup is independent of controlled chats. Unsupported runtime capabilities are reported as unavailable. See workbench.md and validation.md for exact scope.
 
 # Compatibility and confidence
 
@@ -30,11 +33,11 @@ Target: `~/.cursor/hooks.json`, schema version 1. The adapter intentionally excl
 
 Consequences: no guaranteed running-tool start, approval-wait signal, or subagent-start signal for Cursor. Completed subagents may first appear at completion. CLI compatibility is experimental and version-specific. Newer documentation redirects do not prove older CLI support.
 
-## Native desktop controls
+## Observation desktop controls
 
 Implemented: connection preview/install/remove, activity inspector, exact-directory grouping, filtering, notification settings and project mute, private display, themes, compact pinned window, open project folder, copy session ID, dismiss terminal observations, privacy-safe count card export.
 
-Not implemented: approve/deny tool actions, send prompts, cancel/restart/resume sessions, cross-provider orchestration, source-app deep links, transcript history, remote collection, worktree canonicalization, token/cost accounting.
+Workbench adds the controlled operations described above. Observation cards cannot approve source-app requests. Cross-provider task orchestration, source-app deep links, remote collection, worktree canonicalization and token/cost accounting remain outside this milestone.
 
 ## User qualification checklist
 
@@ -49,3 +52,14 @@ Record product and runtime versions, OS, local/cloud mode, hook scope, and wheth
 - https://cursor.com/changelog/2-4
 
 Local observation is conditional on the exact installed version and environment. OS builds are separately qualified; a packaging success is not a compatibility certification.
+
+## Control protocol references
+
+- https://learn.chatgpt.com/docs/app-server
+- https://code.claude.com/docs/en/agent-sdk/typescript
+- https://code.claude.com/docs/en/agent-sdk/user-input
+- https://code.claude.com/docs/en/agent-sdk/sessions
+- https://agentclientprotocol.com/protocol/v1/session-setup
+- https://agentclientprotocol.com/protocol/v1/subagents
+- https://agentclientprotocol.com/protocol/v1/authentication
+- https://agentclientprotocol.com/protocol/v1/elicitation
