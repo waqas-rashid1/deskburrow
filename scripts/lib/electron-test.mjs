@@ -24,6 +24,12 @@ export async function stopTestApp(instance,{crash=false,timeoutMs=10000,terminat
    finish(new Error(`Isolated Electron test process did not exit within ${timeoutMs} ms.`));
   },timeoutMs);
   child.once('exit',onExit);child.once('error',onError);
-  try{if(crash)terminate(child);else void instance.close().catch(onError);}catch(error){finish(error);}
+  try{if(crash)terminate(child);else void instance.evaluate(({Menu})=>{
+   const quit=Menu.getApplicationMenu()?.items.find(item=>item.label==='Deskburrow')?.submenu?.items.find(item=>item.label==='Quit');
+   if(!quit)throw new Error('Deskburrow Quit menu is unavailable.');
+   // Return the inspector response before quitting. Exercise the same menu
+   // action users invoke, without Playwright closing the context beforehand.
+   setImmediate(()=>quit.click());
+  }).catch(onError);}catch(error){finish(error);}
  });
 }

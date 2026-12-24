@@ -5,7 +5,7 @@ import {stopTestApp} from '../scripts/lib/electron-test.mjs';
 
 function application({exitCode=null,signalCode=null,close}={}) {
  const child=Object.assign(new EventEmitter(),{exitCode,signalCode});
- return {child,instance:{process:()=>child,close:close||(()=>{setImmediate(()=>child.emit('exit',0));return Promise.resolve();})}};
+ return {child,instance:{process:()=>child,evaluate:close||(()=>{setImmediate(()=>child.emit('exit',0));return Promise.resolve();})}};
 }
 test('Electron cleanup returns when the process has already exited by signal',async()=>{
  const {instance}=application({signalCode:'SIGKILL',close:()=>assert.fail('Must not close a dead process')});
@@ -25,7 +25,7 @@ test('Electron crash cleanup uses termination instead of graceful quit',async()=
  await stopTestApp(instance,{crash:true,terminate:()=>setImmediate(()=>child.emit('exit',null,'SIGKILL'))});
  assert.equal(child.listenerCount('exit'),0);
 });
-test('Electron cleanup surfaces close errors without waiting for exit',async()=>{
+test('Electron cleanup surfaces quit-request errors without waiting for exit',async()=>{
  const {instance}=application({close:()=>Promise.reject(new Error('close failed'))});
  await assert.rejects(stopTestApp(instance),/close failed/);
 });

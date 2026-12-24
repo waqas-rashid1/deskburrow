@@ -186,5 +186,10 @@ else {
   // Register quit handling before the renderer becomes observable. Early quits
   // must persist state and close the app rather than hiding it in the tray.
   await win.loadFile(path.join(root,'dist/index.html'));
-  }).catch(error => { dialog.showErrorBox('Deskburrow could not start', error.message); app.exit(1); });
+  }).catch(error => {
+    // Closing a window can reject its pending loadFile promise. A requested
+    // shutdown is not a startup failure and must not open a blocking dialog.
+    if(quitting)return;
+    dialog.showErrorBox('Deskburrow could not start',error.message);app.exit(1);
+  });
 }
