@@ -1,0 +1,30 @@
+{
+  "repository": "waqas-rashid1/deskburrow",
+  "description": "A local-first desktop workbench for AI coding agents. Visualize activity, manage chats, and handle approvals with Codex, Claude Code, and compatible Cursor runtimes.",
+  "topics": [
+    "deskburrow",
+    "ai-agents",
+    "coding-agents",
+    "developer-tools",
+    "desktop-app",
+    "electron",
+    "react",
+    "typescript",
+    "local-first",
+    "codex",
+    "claude-code",
+    "cursor",
+    "agent-client-protocol",
+    "human-in-the-loop",
+    "agent-observability"
+  ],
+  "private_vulnerability_reporting": true,
+  "labels": [
+    { "name": "provider: codex", "color": "2563eb", "description": "Codex runtime, hooks, or app-server integration" },
+    { "name": "provider: claude", "color": "d97757", "description": "Claude Code runtime, hooks, or Agent SDK integration" },
+    { "name": "provider: cursor", "color": "7c3aed", "description": "Cursor editor, CLI, or ACP integration" },
+    { "name": "compatibility", "color": "0e8a16", "description": "Provider or operating-system compatibility report" },
+    { "name": "ui/ux", "color": "e4e669", "description": "Desktop interface, accessibility, and interaction design" },
+    { "name": "documentation", "color": "0075ca", "description": "Documentation improvements and corrections" }
+  ]
+}
