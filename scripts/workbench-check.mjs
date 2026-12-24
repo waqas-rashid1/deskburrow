@@ -3,6 +3,10 @@ import fs from 'node:fs/promises';import path from 'node:path';import os from 'n
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'deskburrow-workbench-'));
 const env={...process.env,DESKBURROW_TEST_DATA:path.join(temp,'data'),DESKBURROW_TEST_HOME:temp,CODEX_HOME:path.join(temp,'.codex'),DESKBURROW_CODEX:process.execPath,DESKBURROW_TEST_CODEX_SCRIPT:path.resolve('tests/fixtures/codex-server.mjs')};delete env.ELECTRON_RUN_AS_NODE;
 const launchOptions={...(process.env.DESKBURROW_EXECUTABLE?{executablePath:process.env.DESKBURROW_EXECUTABLE,args:[]}:{args:['.']}),env,timeout:30000};
+async function stopTestApp(instance,{crash=false}={}){
+ const child=instance.process();if(child.exitCode!==null)return;let timedOut=false;const exited=new Promise(resolve=>child.once('exit',resolve));const timer=setTimeout(()=>{timedOut=true;child.kill('SIGKILL');},5000);
+ try{if(crash)child.kill('SIGKILL');else void instance.close().catch(()=>{});await exited;}finally{clearTimeout(timer);}if(timedOut)throw new Error('Isolated Electron test process did not exit within five seconds.');
+}
 let app=await electron.launch(launchOptions);
 try{
  const page=await app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -22,6 +26,7 @@ try{
  const snapshot=await page.evaluate(()=>window.deskburrow.controlSnapshot());assert.equal(snapshot.chats.filter(c=>c.controlled).length,2);assert.equal(snapshot.requests.length,0);
  await page.getByRole('button',{name:'Toggle private display'}).click();await page.getByText('Workbench hidden for privacy').waitFor();assert.equal(await page.getByRole('textbox',{name:'Your next prompt · same chat, retained context'}).count(),0);
  await page.evaluate(async()=>{const s=await window.deskburrow.controlSnapshot();await window.deskburrow.controlDraft(s.chats.find(c=>c.controlled).id,'Draft survives restart');});
- await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});const settingsFile=path.join(temp,'data','control.json');const saved=JSON.parse(await fs.readFile(settingsFile,'utf8'));saved.history=saved.history.map(h=>({...h,id:h.id.replace(/^codex::/,'')}));await fs.writeFile(settingsFile,JSON.stringify(saved));app=await electron.launch(launchOptions);const reopened=await app.firstWindow();const restored=await reopened.evaluate(()=>window.deskburrow.controlSnapshot());assert.equal(restored.chats.filter(c=>c.controlled).length,2);assert.ok(restored.chats.every(c=>!c.loaded));assert.equal(restored.requests.length,0);assert.ok(restored.history.every(h=>h.id.startsWith('codex::')));assert.ok(Object.values(restored.drafts).includes('Draft survives restart'));
- assert.deepEqual(errors,[]);console.log('Workbench native checks passed: two chats, real stdio/IPC routing, approval, choice and typed input, handoff/child failure, tool error, same-thread follow-up, nested forms, provider switching, restart recovery, private display. Test protocol peer only.');
-}finally{await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});await fs.rm(temp,{recursive:true,force:true});}
+ await stopTestApp(app,{crash:true});const settingsFile=path.join(temp,'data','control.json');const saved=JSON.parse(await fs.readFile(settingsFile,'utf8'));saved.history=saved.history.map(h=>({...h,id:h.id.replace(/^codex::/,'')}));await fs.writeFile(settingsFile,JSON.stringify(saved));app=await electron.launch(launchOptions);const reopened=await app.firstWindow();const restored=await reopened.evaluate(()=>window.deskburrow.controlSnapshot());assert.equal(restored.chats.filter(c=>c.controlled).length,2);assert.ok(restored.chats.every(c=>!c.loaded));assert.equal(restored.requests.length,0);assert.ok(restored.history.every(h=>h.id.startsWith('codex::')));assert.ok(Object.values(restored.drafts).includes('Draft survives restart'));
+ assert.deepEqual(errors,[]);
+}finally{try{await stopTestApp(app);}finally{await fs.rm(temp,{recursive:true,force:true});}}
+console.log('Workbench native checks passed: approvals, input, child/error views, diagnosis, follow-ups, nested forms, provider switching, crash recovery, privacy and graceful shutdown. Test protocol peer only.');
