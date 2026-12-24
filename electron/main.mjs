@@ -69,7 +69,7 @@ else {
   app.on('second-instance',show);
   app.whenReady().then(async () => {
   await fs.mkdir(dataDir,{recursive:true,mode:0o700});
-  try {const settings=JSON.parse(await fs.readFile(path.join(dataDir,'control.json'),'utf8'));for(const p of ['codex','claude','cursor'])if(typeof settings.paths?.[p]==='string')control.paths[p]=settings.paths[p];if(settings.runtimePath)control.paths.codex=settings.runtimePath;if(process.env.DESKBURROW_CODEX)control.paths.codex=process.env.DESKBURROW_CODEX;if(Array.isArray(settings.history))controlledHistory=settings.history.slice(-100);control.restore(settings.chats||controlledHistory);if(['codex','claude','cursor'].includes(settings.provider))control.selected=settings.provider;if(settings.drafts&&typeof settings.drafts==='object')drafts=settings.drafts;}catch{}
+  try {const settings=JSON.parse(await fs.readFile(path.join(dataDir,'control.json'),'utf8'));for(const p of ['codex','claude','cursor'])if(typeof settings.paths?.[p]==='string')control.paths[p]=settings.paths[p];if(settings.runtimePath)control.paths.codex=settings.runtimePath;if(process.env.DESKBURROW_CODEX)control.paths.codex=process.env.DESKBURROW_CODEX;if(Array.isArray(settings.history))controlledHistory=settings.history.filter(h=>typeof h?.id==='string').slice(-100).map(h=>({...h,id:h.id.includes('::')?h.id:`codex::${h.id}`}));control.restore(settings.chats||controlledHistory);if(['codex','claude','cursor'].includes(settings.provider))control.selected=settings.provider;if(settings.drafts&&typeof settings.drafts==='object')drafts=settings.drafts;}catch{}
   try {await savePrefs(JSON.parse(await fs.readFile(path.join(dataDir,'preferences.json'),'utf8')));} catch {}
   try {
     collector=await startCollector(store);
