@@ -1,4 +1,5 @@
 import {_electron as electron} from '@playwright/test';
+import {stopTestApp} from './lib/electron-test.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -35,4 +36,4 @@ try{
  await fs.mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/desktop.png',fullPage:true});
  assert.deepEqual(errors,[]);
  console.log('Native desktop passed: sandbox/preload IPC, all three hook install-forwarder-collector-UI paths, compact window, safe removal. Used isolated temporary provider settings only.');
-}finally{await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});await fs.rm(temp,{recursive:true,force:true});}
+}finally{try{await stopTestApp(app);}finally{await fs.rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:200});}}

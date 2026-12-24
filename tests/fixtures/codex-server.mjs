@@ -7,7 +7,9 @@ readline.createInterface({input:process.stdin}).on('line',line=>{const m=JSON.pa
  if(m.method==='initialize')return result({userAgent:'fixture'});
  if(m.method==='thread/start'){const thread={id:'chat-'+(++threads),cwd:m.params.cwd};result({thread});event('thread/started',{thread});return;}
  if(m.method==='turn/start'){
-  const threadId=m.params.threadId,turnId='turn-'+(++turns),base={threadId,turnId};result({turn:{id:turnId}});event('turn/started',{threadId,turn:{id:turnId}});
+  const threadId=m.params.threadId,turnId='turn-'+(++turns),base={threadId,turnId};
+  // Reproduce a fast streamed completion followed by a slower turn/start acknowledgement.
+  if(m.params.input[0].text==='Follow up')setTimeout(()=>result({turn:{id:turnId}}),500);else result({turn:{id:turnId}});event('turn/started',{threadId,turn:{id:turnId}});
   event('item/completed',{...base,item:{type:'userMessage',id:'user-'+turnId,content:m.params.input}});
   if(m.params.input[0].text==='Nested form'){
    const id='form-'+turnId;send({id,method:'mcpServer/elicitation/request',params:{...base,mode:'form',message:'Configure the test run',requestedSchema:{type:'object',properties:{settings:{type:'object',title:'Settings',properties:{retries:{type:'integer',title:'Retries',minimum:1}},required:['retries']},tags:{type:'array',title:'Tags',items:{type:'string'},minItems:1},mode:{title:'Mode',oneOf:[{type:'string',title:'Automatic',enum:['auto']},{type:'boolean',title:'Manual'}]}},required:['settings','tags','mode']}}});

@@ -32,3 +32,11 @@ jobs:
         if: runner.os != 'Linux'
         run: npm run test:workbench
       - run: npm audit --omit=dev --audit-level=high
+      - name: Upload native failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-failure-${{ runner.os }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
