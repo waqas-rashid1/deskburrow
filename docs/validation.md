@@ -8,7 +8,7 @@ Verified locally:
 
 - 38 automated tests covering existing observation behavior and the new provider adapters, permission boundaries, child routing, private-reasoning filtering, forms, URL validation, history cursors and provider switching during requests.
 - TypeScript/production renderer build and production dependency audit (zero known vulnerabilities at test time).
-- Native Linux Workbench test through actual Electron main/preload and stdio: approval, selected/typed answers, child failure, diagnosis submission, same-chat follow-up, provider switching, private display, and persisted draft/reference recovery after restart without approval replay.
+- Native Linux Workbench test through actual Electron main/preload and stdio: approval, selected/typed answers, child failure, diagnosis submission, same-chat follow-up, nested object/array/alternative forms, provider switching, private display, and persisted draft/reference recovery after restart without approval replay.
 - Packaged Linux Workbench test passed with the same isolated protocol peer.
 - Real Codex CLI 0.180.0: new conversation, correct response, context-preserving follow-up, separate-process resume and paged public item history (four public items). No project modification or tool execution was requested.
 - Installed Claude executable and official SDK loaded; SDK session listing worked. Authentication status reported signed out, so no model-account conversation was attempted.

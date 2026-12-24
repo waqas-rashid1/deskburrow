@@ -9,6 +9,10 @@ readline.createInterface({input:process.stdin}).on('line',line=>{const m=JSON.pa
  if(m.method==='turn/start'){
   const threadId=m.params.threadId,turnId='turn-'+(++turns),base={threadId,turnId};result({turn:{id:turnId}});event('turn/started',{threadId,turn:{id:turnId}});
   event('item/completed',{...base,item:{type:'userMessage',id:'user-'+turnId,content:m.params.input}});
+  if(m.params.input[0].text==='Nested form'){
+   const id='form-'+turnId;send({id,method:'mcpServer/elicitation/request',params:{...base,mode:'form',message:'Configure the test run',requestedSchema:{type:'object',properties:{settings:{type:'object',title:'Settings',properties:{retries:{type:'integer',title:'Retries',minimum:1}},required:['retries']},tags:{type:'array',title:'Tags',items:{type:'string'},minItems:1},mode:{title:'Mode',oneOf:[{type:'string',title:'Automatic',enum:['auto']},{type:'boolean',title:'Manual'}]}},required:['settings','tags','mode']}}});
+   pending.set(id,r=>{if(r.action!=='accept'||r.content.settings.retries!==2||r.content.tags[0]!=='smoke'||r.content.mode!=='auto')throw new Error('Nested form answers routed incorrectly');event('item/completed',{...base,item:{type:'agentMessage',id:'form-result-'+turnId,text:'Nested form received correctly'}});event('turn/completed',{threadId,turn:{id:turnId,status:'completed'}});});return;
+  }
   if(m.params.input[0].text.startsWith('Diagnose this failure.')){event('item/completed',{...base,item:{type:'agentMessage',id:'reply-'+turnId,text:'Diagnosis received: review the missing dependency, then choose a fix.'}});event('turn/completed',{threadId,turn:{id:turnId,status:'completed'}});return;}
   if(m.params.input[0].text==='Follow up'){event('item/completed',{...base,item:{type:'agentMessage',id:'reply-'+turnId,text:'Follow-up received in '+threadId}});event('turn/completed',{threadId,turn:{id:turnId,status:'completed'}});return;}
   event('item/completed',{...base,item:{id:'spawn-'+turnId,type:'collabAgentToolCall',tool:'spawnAgent',status:'completed',senderThreadId:threadId,receiverThreadIds:['child-'+turnId],prompt:'Inspect the test fixture',agentsStates:{['child-'+turnId]:{status:'running'}}}});
