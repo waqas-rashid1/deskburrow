@@ -6,7 +6,7 @@ Implemented across the six requested areas: Claude SDK and Cursor ACP adapters a
 
 Verified locally:
 
-- 38 automated tests covering existing observation behavior and the new provider adapters, permission boundaries, child routing, private-reasoning filtering, forms, URL validation, history cursors and provider switching during requests.
+- 40 automated tests covering existing observation behavior and the new provider adapters, permission boundaries, child routing, private-reasoning filtering, forms, URL validation, history cursors and provider switching during requests.
 - Existing browser office/appearance/privacy checks and native hook install → forwarder → collector → UI checks also passed with isolated provider settings.
 - TypeScript/production renderer build and production dependency audit (zero known vulnerabilities at test time).
 - Native Linux Workbench test through actual Electron main/preload and stdio: approval, selected/typed answers, child failure, diagnosis submission, same-chat follow-up, nested object/array/alternative forms, provider switching, private display, and persisted draft/reference recovery after restart without approval replay, including migration of older Codex references.

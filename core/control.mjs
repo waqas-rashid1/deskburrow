@@ -48,11 +48,14 @@ export class ControlRoom extends EventEmitter {
  async interrupt(id){this.ensure();const c=this.chats.get(id);if(!c?.controlled||!c.turnId||!ACTIVE.has(c.status))throw new Error('No active controlled turn to interrupt.');await this.client.request('turn/interrupt',{threadId:id,turnId:c.turnId});}
  item(c,item,turnId,done=false){
   if(!item||item.type==='reasoning')return;
-  const allowed=['userMessage','agentMessage','plan','commandExecution','fileChange','mcpToolCall','dynamicToolCall','collabToolCall','collabAgentToolCall','subAgentActivity','webSearch','contextCompaction'];if(!allowed.includes(item.type))return;
+  const allowed=['sessionMessage','userMessage','agentMessage','plan','commandExecution','fileChange','mcpToolCall','dynamicToolCall','collabToolCall','collabAgentToolCall','subAgentActivity','webSearch','contextCompaction'];if(!allowed.includes(item.type))return;
   const id=text(item.id,256);if(!id)return;let target=c.items.find(i=>i.id===id);if(!target){target={id,turnId,type:item.type,status:'inProgress',text:'',output:''};c.items.push(target);if(!c.historyOnly&&c.items.length>300)c.items.shift();}
   target.status=text(item.status,40)||(done?'completed':'inProgress');
   if(item.type==='userMessage')target.text=(item.content||[]).filter(x=>x.type==='text').map(x=>text(x.text)).join('\n').slice(0,64000);
-  if(['agentMessage','plan'].includes(item.type))target.text=text(item.text,64000);
+  if(['agentMessage','plan','sessionMessage'].includes(item.type))target.text=text(item.text,64000);
+  if(item.type==='sessionMessage'&&item.senderThreadId&&item.receiverThreadId&&item.senderThreadId!==item.receiverThreadId&&[item.senderThreadId,item.receiverThreadId].includes(c.id)&&this.chats.has(item.senderThreadId)&&this.chats.has(item.receiverThreadId)){
+   const link={id,from:item.senderThreadId,to:item.receiverThreadId,tool:'message',prompt:target.text,status:'reported'};const index=c.links.findIndex(l=>l.id===id);if(index>=0)c.links[index]=link;else c.links.push(link);
+  }
   if(item.type==='commandExecution'){target.text=text(item.command);if(item.aggregatedOutput!==undefined)target.output=text(item.aggregatedOutput,64000);target.exitCode=item.exitCode;}
   if(item.type==='fileChange'){target.truncated=(item.changes||[]).length>80||(item.changes||[]).some(x=>typeof x.diff==='string'&&x.diff.length>64000);target.changes=(item.changes||[]).slice(0,80).map(x=>({path:text(x.path,4096),diff:text(x.diff,64000),kind:typeof x.kind==='string'?x.kind:text(x.kind?.type,40)}));}
   if(['mcpToolCall','dynamicToolCall'].includes(item.type)){if(item.server||item.tool)target.text=[item.server,item.tool].filter(Boolean).join(' / ');if(item.detail!==undefined)target.output=text(item.detail,64000);if(item.error)target.output=text(typeof item.error==='string'?item.error:item.error.message);}
@@ -77,6 +80,9 @@ export class ControlRoom extends EventEmitter {
   }
  }
  event({method,params:p={}}){
+  if(method==='child/updated'){
+   const parent=this.chats.get(p.parentId);if(!parent||p.threadId===parent.id)return;const existing=this.chats.get(p.threadId);if(existing?.parentId&&existing.parentId!==parent.id)return;const child=this.thread({id:p.threadId,cwd:p.cwd||parent.cwd,name:p.title||'Subagent'});child.parentId=parent.id;if(p.title)child.title=text(p.title,120);child.status=['working','waiting','idle','error','interrupted','unknown'].includes(p.status)?p.status:'unknown';child.error=text(p.error);const link={id:`child:${child.id}`,from:parent.id,to:child.id,tool:'subagent',prompt:text(p.description),status:child.status};const index=parent.links.findIndex(l=>l.id===link.id);if(index>=0)parent.links[index]=link;else parent.links.push(link);this.changed();return;
+  }
   if(method==='account/login/completed'){this.authNotice=p.success?'Provider sign-in completed.':text(p.error)||'Provider sign-in failed.';this.changed();return;}
   if(method==='thread/started'){this.thread(p.thread);this.changed();return;}
   if(method==='serverRequest/resolved'){this.requests.delete(key(p.requestId));this.refreshWaiting(p.threadId);this.changed();return;}

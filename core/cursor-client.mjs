@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {CodexClient} from './codex-client.mjs';
 /** Cursor-compatible ACP endpoint. Capability negotiation is mandatory. */
 export class CursorClient extends EventEmitter {
- constructor({executable='agent',transport}={}){super();this.rpc=transport||new CodexClient({executable,args:['acp'],jsonrpc:true,readyNotification:false,initialize:{protocolVersion:1,clientInfo:{name:'deskburrow',version:'0.3.0'},clientCapabilities:{subagents:{},elicitation:{form:{},url:{}}}}});this.sessions=new Map();this.pending=new Map();this.items=new Map();}
+ constructor({executable='agent',transport}={}){super();this.rpc=transport||new CodexClient({executable,args:['acp'],jsonrpc:true,readyNotification:false,initialize:{protocolVersion:1,clientInfo:{name:'deskburrow',version:'0.3.0'},clientCapabilities:{subagents:{},elicitation:{form:{},url:{}}}}});this.sessions=new Map();this.pending=new Map();this.items=new Map();this.messages=new Map();}
  async start(){this.rpc.on('notification',m=>this.update(m));this.rpc.on('request',m=>this.incoming(m));this.rpc.on('disconnected',e=>this.emit('disconnected',e));this.info=await this.rpc.start();if(this.info.protocolVersion!==1){this.close();throw new Error('This executable did not negotiate ACP version 1. Select a Cursor CLI supporting `agent acp`.');}}
  event(method,params){this.emit('notification',{method,params});}
  async request(method,p={}){
@@ -20,10 +20,12 @@ export class CursorClient extends EventEmitter {
  update({method,params:p={}}){if(method!=='session/update')return;const s=this.sessions.get(p.sessionId);if(!s)return;const u=p.update||{},turnId=s.turnId||'history';
   if(u.sessionUpdate==='subagent_update'){
    if(!u.sessionId||u.sessionId===s.id)return;let parent=s;while(parent){if(parent.id===u.sessionId)return;parent=this.sessions.get(parent.parent);}const existing=this.sessions.get(u.sessionId);if(existing&&existing.parent!==s.id)return;
-   this.sessions.set(u.sessionId,{...existing,id:u.sessionId,cwd:u.cwd||s.cwd,parent:s.id,turnId});this.event('item/completed',{threadId:s.id,turnId,item:{id:`child:${u.sessionId}`,type:'collabAgentToolCall',tool:'subagent',receiverThreadIds:[u.sessionId],prompt:u.description||'',agentsStates:{[u.sessionId]:{status:({idle:'completed',running:'running',failed:'errored'})[u.state?.type]||'running'}}}});return;
+   const child={...existing,id:u.sessionId,cwd:u.cwd||existing?.cwd||s.cwd,parent:s.id,turnId};for(const field of ['state','title','description'])if(Object.hasOwn(u,field))child[field]=u[field];this.sessions.set(u.sessionId,child);
+   const state=child.state;const status=state?.state==='idle'?(state.stopReason==='error'?'error':state.stopReason==='cancelled'?'interrupted':'idle'):({running:'working',requires_action:'waiting',unknown:'unknown'})[state?.state]||'unknown';
+   this.event('child/updated',{parentId:s.id,threadId:child.id,cwd:child.cwd,title:child.title,description:child.description,status,error:state?.error?.message||''});return;
   }
   if(['agent_message_chunk','user_message_chunk'].includes(u.sessionUpdate)&&u.content?.type==='text'){
-   const id=`${turnId}:${u.sessionUpdate}:${s.segment||0}`;if(u.sessionUpdate==='user_message_chunk'){s.userText=(s.userText||'')+u.content.text;this.event('item/completed',{threadId:s.id,turnId,item:{id,type:'userMessage',content:[{type:'text',text:s.userText}]}});return;}this.event('item/agentMessage/delta',{threadId:s.id,turnId,itemId:id,delta:u.content.text});return;
+   const id=u.messageId||`${turnId}:${u.sessionUpdate}:${s.segment||0}`;if(u.sessionUpdate==='user_message_chunk'){if(s.userMessageId!==id){s.userMessageId=id;s.userText='';}s.userText=(s.userText||'')+u.content.text;this.event('item/completed',{threadId:s.id,turnId,item:{id,type:'userMessage',content:[{type:'text',text:s.userText}]}});return;}this.event('item/agentMessage/delta',{threadId:s.id,turnId,itemId:id,delta:u.content.text});return;
   }
   if(u.sessionUpdate==='plan'){this.event('turn/plan/updated',{threadId:s.id,plan:u.entries?.map(x=>({step:x.content,status:x.status}))});return;}
   if(['tool_call','tool_call_update'].includes(u.sessionUpdate)){
@@ -31,7 +33,13 @@ export class CursorClient extends EventEmitter {
    const detail=(data.content||[]).map(x=>x.type==='content'&&x.content?.type==='text'?x.content.text:x.type==='diff'?`${x.path}\n${x.oldText||''}\n→\n${x.newText||''}`:'').filter(Boolean).join('\n');
    this.event('item/completed',{threadId:s.id,turnId,item:{id,type:'dynamicToolCall',tool:data.title||data.kind,status:data.status,detail}});return;
   }
-  if(['session_message','session_message_chunk'].includes(u.sessionUpdate)){this.event('item/completed',{threadId:s.id,turnId,item:{id:u.messageId||randomUUID(),type:'agentMessage',text:`Agent communication: ${u.content?.text||u.text||''}`}});}
+  if(['session_message','session_message_chunk'].includes(u.sessionUpdate)&&typeof u.messageId==='string'){
+   const key=`${s.id}:${u.messageId}`;const message=this.messages.get(key)||{text:''};
+   if(u.sessionUpdate==='session_message'){for(const field of ['senderSessionId','recipientSessionId'])if(Object.hasOwn(u,field))message[field]=u[field];if(Object.hasOwn(u,'content'))message.text=(u.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('');}
+   else if(u.content?.type==='text')message.text+=u.content.text;
+   message.text=message.text.slice(-64000);this.messages.set(key,message);if(this.messages.size>2000)this.messages.delete(this.messages.keys().next().value);
+   this.event('item/completed',{threadId:s.id,turnId,item:{id:`session-message:${u.messageId}`,type:'sessionMessage',text:message.text,senderThreadId:message.senderSessionId,receiverThreadId:message.recipientSessionId}});
+  }
  }
  incoming({id,method,params:p={}}){const s=this.sessions.get(p.sessionId);if(!s){this.rpc.reject(id);return;}
   if(method==='session/request_permission'){
