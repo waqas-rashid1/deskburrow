@@ -34,7 +34,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - name: Upload native failure screenshots
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: native-failure-${{ runner.os }}
           path: test-results/

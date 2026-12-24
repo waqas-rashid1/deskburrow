@@ -172,7 +172,6 @@ else {
     if(notified.size>400)notified=new Map(snapshot.sessions.map(s=>[s.id,s.status]));
   });
   timer=setInterval(send,5000);timer.unref();
-  await win.loadFile(path.join(root,'dist/index.html'));
   app.on('activate',show);
   let shutdownComplete=false,shutdownPending=false;
   app.on('before-quit',event=>{
@@ -184,5 +183,8 @@ else {
     })().catch(()=>{shutdownPending=false;quitting=false;});
   });
   app.on('window-all-closed',()=>{if(!tray)app.quit();});
+  // Register quit handling before the renderer becomes observable. Early quits
+  // must persist state and close the app rather than hiding it in the tray.
+  await win.loadFile(path.join(root,'dist/index.html'));
   }).catch(error => { dialog.showErrorBox('Deskburrow could not start', error.message); app.exit(1); });
 }

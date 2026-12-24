@@ -50,6 +50,7 @@ See [Workbench instructions](workbench.md) for trial steps, privacy, request lim
 ## 0.3.0 CI regression repair · 2026-12-25
 
 - Reproduced a fast provider completion followed by a delayed send acknowledgement that erased a newly typed follow-up. The native regression now exercises that ordering; edited drafts survive the previous send completing.
+- Registered the application quit handler before loading the renderer so an early quit cannot be intercepted as a tray-hide action.
 - Added bounded Electron cleanup with Windows process-tree termination for crash recovery and explicit handling of already-terminated processes. Cleanup failures surface rather than leaving an unresolved wait.
 - Local Linux validation: 45 unit tests, the TypeScript/production build, and native Workbench approval/input/form/provider-switch/restart checks passed. The initial restricted runner could not open collector sockets; the full suite passed with the required local process/socket access.
 - CI retains native failure screenshots from its isolated test workspace. Windows, Linux, and macOS results are reported by the [Checks workflow](https://github.com/waqas-rashid1/deskburrow/actions/workflows/checks.yml); synthetic runtime tests do not establish live provider compatibility or release signing.
