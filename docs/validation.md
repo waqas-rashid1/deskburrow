@@ -90,3 +90,10 @@ Windows and macOS build/desktop checks, actual provider versions, AppImage mount
 7. Disconnect from Deskburrow, restart the provider session, and confirm unrelated settings still work.
 
 Record the OS, provider name/version, launch surface (CLI or desktop), and observed behavior when reporting a problem. Do not include tokens or private prompt contents.
+
+## Team office redesign — 2026-12-25
+
+- Original SVG office and selectable desks added to Workbench, with project/search/state filters, attention queue, reported handoff paths, and a persistent conversation composer.
+- `npm run test:office` passed against an explicitly synthetic browser bridge: six mixed-provider/child/observed desks, scoped approval and follow-up routing, project and text filters, inspector, view switch, privacy, light appearance, reduced motion, and no horizontal overflow at 1100/900/760/550px.
+- Production TypeScript/Vite build, all 45 unit tests, existing browser UI checks, native desktop checks, and native Workbench controls passed locally on Linux. Native checks use isolated test profiles and protocol peers; they do not establish live Claude/Cursor compatibility.
+- README preview is labelled synthetic and contains no user conversations.

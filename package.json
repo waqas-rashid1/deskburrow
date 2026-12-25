@@ -22,6 +22,7 @@
     "start": "npm run build && electron .",
     "desktop": "electron .",
     "test": "node --test tests/*.test.mjs",
+    "test:office": "node scripts/office-ui-check.mjs",
     "test:ui": "node scripts/ui-check.mjs",
     "package:linux": "npm run build && electron-builder --linux AppImage --publish never",
     "package:dir": "npm run build && electron-builder --dir --publish never",

@@ -25,6 +25,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Office browser interactions (Linux)
+        if: runner.os == 'Linux'
+        run: npm run test:office
       - name: Native workbench integration (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:workbench

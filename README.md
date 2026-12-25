@@ -20,7 +20,7 @@
 
 > **0.3.0 preview:** This is a functioning desktop foundation, not a certified production release. Linux desktop and synthetic connector end-to-end checks are recorded in [validation](docs/validation.md). Real installed provider versions, macOS, and Windows still require qualification.
 
-![Deskburrow office with simulated agents](docs/office-preview.png)
+![Deskburrow team office with synthetic agents and a pending approval](docs/team-office-preview.png)
 
 *The screenshot shows clearly labelled demo data, not real provider sessions.*
 
@@ -36,6 +36,8 @@ Deskburrow brings coding-agent activity into an illustrated desktop office and a
 ## Operate provider chats
 
 Open **Workbench → choose a provider → Connect**, choose a project folder, and create a chat. Send tasks, inspect streamed work and file changes, answer questions, approve or decline actions, interrupt a turn, and send follow-up prompts in the same conversation. Multiple controlled chats can run independently.
+
+The default **Team office** gives each chat and reported child agent a selectable desk. Search by agent, filter by project or work state, and open the attention queue to reach pending decisions and failures. The adjacent conversation panel keeps the prompt composer visible; **Chat view** offers a compact list alternative.
 
 Reported subagents have their own instance cards and directed handoffs. Failures show an error face, output, a suggested next step, and a button that sends an agent diagnosis request. Workbench supports selected/typed answers and nested MCP forms and external authorization flows; unsupported requests are never auto-approved.
 
@@ -98,6 +100,7 @@ An agent becomes **Status unknown** after two minutes without new evidence. This
 ```sh
 npm test                 # reducers, configuration edits, collector, executable forwarder
 npm run build            # TypeScript checks + production renderer
+npm run test:office      # team office interactions; synthetic browser bridge
 npm run test:ui          # local Chrome; set CHROME_PATH if needed
 npm run test:desktop     # native Electron; isolated temporary provider settings
 npm run test:workbench   # native controls against an explicit test protocol peer

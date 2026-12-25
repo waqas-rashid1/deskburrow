@@ -10,6 +10,14 @@ Deskburrow controls its own provider connections. It does not inject prompts int
 4. Choose a project folder and create a chat. Each provider retains its own context and billing. Codex requests workspace-write/on-request; Claude uses default permissions; Cursor's runtime owns its policy. Provider settings may already allow some operations without asking.
 5. Send prompts, inspect reported tools, answer questions and permission requests, interrupt, and send follow-ups. Different provider connections can remain active together. Disconnect affects only the selected provider; active work requires confirmation.
 
+## Team office
+
+Workbench opens in Team office. Every controlled chat, reported child and external observation gets a desk with its provider and current status. Select a desk to inspect its conversation; external observations open a read-only inspector. Child desks link back to their parent for supported controls.
+
+Use project and text filters to focus the room, or select Working, Need attention and Turns complete to filter by state. The attention queue links directly to requests and failures. Handoff arrows reflect reported relationships, not inferred conversations. Unknown activity remains unknown.
+
+The conversation panel has an independently scrolling context area and a persistent prompt composer. Expand Team details for child controls and complete handoff information. Switch to Chat view for the conversation list. New chat opens project setup; provider history remains available above the office. Private display hides the entire workbench. Themes and reduced motion also apply to the office.
+
 ## Child agents and errors
 
 Subagents receive separate cards and links when reported. Codex collaboration events, Claude task events/transcript helpers, and ACP child-session announcements feed these views. Nested children remain parent-owned. Hidden activity cannot be reconstructed. Private reasoning is excluded.
